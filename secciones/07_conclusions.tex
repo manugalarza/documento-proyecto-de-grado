@@ -2,27 +2,15 @@
 \label{sec:conclusions}
 
 \subsection{Discussion}
+In the cleaning component, the HUD could be removed almost completely. Heuristic segmentation and video inpainting removed a median of 98.4\% to 98.6\% of the HUD pixels per image, 1,115 of the 1,116 images exceeded the target of 80\%, and removing the HUD also raised the recall of the detector by 4.0 to 4.5 points. The noise, on the other hand, turned out to depend on the operating regime of the sensor, and reading the regime directly from the HUD allows each frame, and each new video, to be assigned to its model. With one model per regime, CVF-SID, Frame2Frame and PUCA lowered the grain by 58\% to 86\% without losing edges or shifting the colour, which meets the objective of three self-supervised models with spatial and temporal approaches.
 
-\subsubsection{HUD and noise cleaning}
-\begin{itemize}
-    \item \textbf{The HUD can be removed almost completely.} Heuristic segmentation and video inpainting removed a median of 98.4\% to 98.6\% of the HUD pixels per image, and 1,115 of the 1,116 images exceeded the 80\% target. Removing the HUD also raised the recall of the detector by 4.0 to 4.5 points.
-    \item \textbf{The noise depends on the sensor regime.} Reading the regime directly from the HUD assigns each frame, and each new video, to its model. With one model per regime, grain dropped by 58\% to 86\% without losing edges or shifting colour. The target of three self-supervised models was met with CVF-SID, Frame2Frame and PUCA, which include spatial and temporal approaches.
-    \item \textbf{NIQE and BRISQUE do not fit this kind of image.} They read sensor grain as natural detail, so they get worse when the grain is removed. The 8\% target was met only for BRISQUE in regime B. Grain, edge preservation and colour change, checked visually, were better guides for selection.
-    \item \textbf{Cleaning keeps detection.} Recall moved 2.0 and 1.4 points with respect to the version without HUD, within the $\pm 5$-point target, and the small-object classes, vehicle and machinery, gained the most from the original to the cleaned version.
-\end{itemize}
+NIQE and BRISQUE, however, do not fit this kind of image. They read the sensor grain as natural detail, so they get worse precisely when the grain is removed, and the 8\% target was met only for BRISQUE in regime B. The grain, the edges preserved and the colour change, checked visually, were better guides for the selection. Finally, cleaning kept the detection: recall moved 2.0 and 1.4 points with respect to the version without HUD, within the target of $\pm 5$ points, and the small objects, vehicles and heavy machinery, gained the most from the original to the cleaned version.
 
-\subsubsection{Leakage-free partitioning}
-\pendiente{Jorge.}
+\pendiente{Jorge: discussion of the partitioning component.}
 
-\subsubsection{Panoptic segmentation}
-\pendiente{Manuela.}
+\pendiente{Manuela: discussion of the panoptic segmentation component.}
 
 \subsection{Future work}
-\begin{itemize}
-    \item Train the detector on frames that are denoised but keep the HUD, to separate the effect of each cleaning step. Inpainting is the most expensive step, so this would show whether denoising alone already helps.
-    \item Add videos of the same regimes, to separate the effect of the regime from the effect of the video.
-    \item Repeat the detection experiments with several seeds and bootstrap intervals, so that differences of one or two points can be judged.
-    \item Tune the hyperparameters of the selected denoisers and test in detection the models that NIQE and BRISQUE favour.
-    \item Improve the detection of small objects, for example with tiled inference.
-    \item \pendiente{future work of the partitioning and panoptic components.}
-\end{itemize}
+For the cleaning component, the next step is to train the detector on frames that are denoised but keep the HUD, in order to separate the effect of each step; since inpainting is the most expensive step, this would show whether denoising alone already helps. It is also necessary to add videos of the same regimes, to separate the effect of the regime from the effect of the video, and to repeat the detection experiments with several seeds and bootstrap intervals, so that differences of one or two points can be judged. Additionally, the hyperparameters of the selected denoisers can be tuned, the models that NIQE and BRISQUE favour can be tested in detection, and the detection of small objects can be improved, for example with tiled inference.
+
+\pendiente{future work of the partitioning and panoptic components.}

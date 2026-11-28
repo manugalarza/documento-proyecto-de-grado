@@ -1,6 +1,0 @@
-% Component: panoptic segmentation. Author: Manuela Galarza
-\subsection{Panoptic segmentation}
-\label{sec:panoptic_implementation}
-To avoid full pixel-level annotation of the training set, each existing box locates its instance and internal points are generated from it. Validation and test use a reference subset with full pixel-level annotations, which is needed to compute IoU and the panoptic metrics. The model starts from Panoptic FCN~\cite{li2022panopticfcn} and adds a context fusion mechanism that uses the spatial co-occurrence of regions and objects. The base and context versions are compared with the same data and splits.
-
-\pendiente{Manuela: annotated set for panoptic segmentation, training details and context mechanism.}

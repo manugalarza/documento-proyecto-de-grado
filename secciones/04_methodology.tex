@@ -1,0 +1,95 @@
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Process model}
+The project follows CRISP-ML(Q), an iterative process model for machine learning projects that adds quality assurance to each phase of the life cycle~\cite{studer2021crispml}. The three components go through the phases of business and data understanding, data preparation, modelling and evaluation, and deployment is limited to leaving the pipeline executable on the Hypatia cluster of Universidad de los Andes. The process was iterative in practice. For example, in the cleaning stage the best denoising model changed from one video to another, so the work went back to data understanding to characterise the noise by operating regime of the sensor before choosing the models (\fref{sec:cleaning_design}).
+
+\subsection{Data}
+The project uses only secondary data: three aerial videos provided by the FAC (\fref{tab:videos}) and the annotated frames of previous work~\cite{acosta2025eyes}. The videos are standard digital files (H.264, 8 bits, RGB), so they carry no radiometric values and their noise includes compression artefacts. Video 3 arrived as eight identical copies of the same clip, and only the first one is used.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Working videos.}
+\label{tab:videos}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Video} & \textbf{Resolution} & \textbf{fps} & \textbf{Frames} & \textbf{Duration} \\
+\midrule
+Video 1 & 1920$\times$1080 & 30 & 19,800 & 11:00 \\
+Video 2 & 1280$\times$720 & 29.97 & 83,011 & 46:10 \\
+Video 3 & 1280$\times$720 & 30 & 23,315 & 12:57 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The annotated images came from three earlier sets, as resized JPEG files, some of them enhanced and none with a frame number. To clean them with temporal information and at the original quality, each image had to be matched with the exact frame it came from. First, each image, downscaled and without the HUD area, is compared with an index of thumbnails of the three videos; then the search is refined in a window of frames around the best candidate; and finally the match is verified. When the image is almost identical to the frame, the verification is pixel by pixel (PSNR), and when it was recompressed or enhanced, it uses the high-frequency texture, which does not change with contrast. In this way, all 1,116 images were matched with their frame: 359 verified pixel by pixel, 756 by texture and 1 ambiguous, because its scene is almost still. Another 712 images belong to a different flight that is not part of the three videos and were excluded, and 22 duplicates were merged.
+
+The final set has 6,088 boxes in five classes (\fref{tab:classes}). Video 2 dominates it, with 839 images and 87\% of the boxes, while video 1 has no vehicles and video 2 has no heavy machinery. \Fref{fig:dataset_origin} shows the part of each video the images come from.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Annotated boxes per class and video in the final set (1,116 images). The heavy machinery class was called SDZI in the original annotations; only the name changed.}
+\label{tab:classes}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Class} & \textbf{Video 1} & \textbf{Video 2} & \textbf{Video 3} & \textbf{Total} \\
+\midrule
+Building & 249 & 3,347 & 101 & 3,697 \\
+Road & 9 & 1,392 & 30 & 1,431 \\
+Vehicle & 0 & 520 & 9 & 529 \\
+Heavy machinery & 92 & 0 & 149 & 241 \\
+River & 78 & 35 & 77 & 190 \\
+\midrule
+Total & 428 & 5,294 & 366 & 6,088 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/cleaning/dataset_origin.png}
+\caption{Minute of each video from which each image of the final set comes.}
+\label{fig:dataset_origin}
+\end{figure}
+
+\subsection{Pipeline}
+The three stages agree on a simple contract: the three versions of the dataset (original, without HUD, and without HUD and cleaned) have the same file names and the same labels, so any split applies to the three versions by matching names. \Fref{fig:pipeline} summarises the flow. Cleaning receives the raw videos and delivers the three versions; partitioning groups correlated frames and assigns each group to a split; and panoptic segmentation is trained and evaluated on those splits. Since every stage writes its outputs with the same names, each one can be replaced or repeated without changing the others.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm, box/.style={draw=black!60, fill=#1, rounded corners=3pt, align=center, font=\small, minimum height=1.1cm, text width=2.6cm}, >={Stealth[length=2.2mm]}]
+\node[box=gray!10] (v) {FLIR videos and\\annotated frames};
+\node[box=teal!15, right=of v] (c) {\textbf{Cleaning}\\HUD and noise};
+\node[box=orange!15, right=of c] (p) {\textbf{Partitioning}\\leakage-free split};
+\node[box=blue!12, right=of p] (s) {\textbf{Panoptic}\\segmentation};
+\draw[->] (v) -- (c); \draw[->] (c) -- node[above, font=\scriptsize, align=center] {3 versions} (p); \draw[->] (p) -- node[above, font=\scriptsize] {splits} (s);
+\end{tikzpicture}
+\caption{Pipeline of the project. Each stage writes its outputs with the same file names, so the next stage can use them directly.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Evaluation criteria}
+Each component has acceptance levels that come from the approved proposals (\fref{tab:acceptance}). Cleaning is judged by the share of HUD removed, by the no-reference image quality and by its effect on detection; partitioning by the absence of shared groups between splits; and panoptic segmentation by the recall of SDZI. All the experiments must also be reproducible from versioned code, configuration and metrics.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Acceptance levels by component.}
+\label{tab:acceptance}
+\begin{tabular}{p{0.16\textwidth}p{0.46\textwidth}p{0.28\textwidth}}
+\toprule
+\textbf{Component} & \textbf{Measure} & \textbf{Acceptance level} \\
+\midrule
+Cleaning & HUD pixels removed per image & $\geq 80\%$ \\
+Cleaning & NIQE and BRISQUE against the unprocessed video & improvement $\geq 8\%$ \\
+Cleaning & Recall of the detector, cleaned against not cleaned & within $\pm 5\%$ \\
+Partitioning & Groups shared between splits & none \\
+Panoptic & Recall of SDZI, comparable with the baseline & $\geq 0.6$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ethics and computing environment}
+The videos are secondary data from a military source, and their handling follows the data protocol approved by the Ethics Committee. Videos, frames and any artefact that allows their reconstruction are confidential and stay out of public repositories. For this reason, this document only shows authorised visual examples, the HUD text that identifies the flight or the sensor is pixelated, and the operating regimes of the sensor are named with letters. All experiments ran on the Hypatia cluster through the Slurm job manager, with a limited GPU budget per job, which also limited the number of training steps and of methods that could be compared.

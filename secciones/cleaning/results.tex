@@ -1,0 +1,181 @@
+% Component: HUD and noise cleaning. Author: Laura Martinez-Galindo
+\subsection{HUD and noise cleaning}
+\label{sec:cleaning_results}
+
+\subsubsection{HUD removal}
+The share of HUD removed is measured per image: the HUD detector of the mask (colour and persistence) is applied to the frame before and after inpainting, and the HUD pixels that remain are counted. The HUD covers a small part of the frame, with a median of 1.7\%, 1.8\% and 1.2\% in videos 1, 2 and 3, but it sits in the centre and in the corners, where the objects of interest may appear. The target was to remove at least 80\% of its pixels, and the median reduction per image was between 98.4\% and 98.6\% (\fref{tab:hud} and \fref{fig:hud}). In total, 1,115 of the 1,116 images meet the target. The only image below it is a frame of video 2 that keeps 68.9\%, where the fill left a greenish border; in the other images, what remains is mostly edge pixels and real green of the landscape.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Share of HUD pixels removed per image.}
+\label{tab:hud}
+\begin{tabular}{lrccc}
+\toprule
+\textbf{Video} & \textbf{Images} & \textbf{Median} & \textbf{Images $\geq 80\%$} & \textbf{Minimum} \\
+\midrule
+Video 1 & 114 & 98.4\% & 114 & 82.1\% \\
+Video 2 & 839 & 98.6\% & 838 & 68.9\% \\
+Video 3 & 163 & 98.6\% & 163 & 91.8\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.46\textwidth]{figures/cleaning/hud_area.png}\hfill
+\includegraphics[width=0.5\textwidth]{figures/cleaning/hud_reduction.png}
+\caption{Share of the frame covered by the HUD (left) and share of HUD pixels removed (right). Each point is an image of the final set.}
+\label{fig:hud}
+\end{figure}
+
+\Fref{fig:hud_examples} shows one example per video. The fill keeps the continuity of roads, rivers and vegetation under the text and the reticles, and in most frames it is not possible to tell where the HUD was. The places where the fill is less convincing are those that the HUD covers during the whole window, such as the central reticle, because there no frame shows the ground and ProPainter has to generate it.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/cleaning/hud_before_after.jpg}
+\caption{HUD removal in one frame of each video (videos 1 to 3, from top to bottom): original (left) and result (right). The HUD text that identifies the flight and the sensor is pixelated for confidentiality.}
+\label{fig:hud_examples}
+\end{figure}
+
+\subsubsection{Noise reduction}
+\Fref{tab:phase2} and \fref{fig:phase2} show the three finalists of each regime after retraining. All of them meet the edge and colour criteria, so the winner is the one that leaves the least grain. In regime A, CVF-SID removes 58\% of the grain; it separates each frame into a clean image, a noise that depends on the signal and an independent noise, and it learns that separation by requiring that the parts stay consistent with the input when they are recombined. In regime B, Frame2Frame removes 59\% of the grain; it uses the neighbouring frame, aligned with optical flow, as the target, since the scene repeats between frames and the grain does not. In regime C, PUCA removes 86\%; it is a blind-spot network, that is, it predicts each pixel from its neighbours without seeing it, and the noise of that pixel cannot be guessed from them.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Finalists after retraining (median per image). The grain reduction is relative to the image without HUD and not cleaned.}
+\label{tab:phase2}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Regime} & \textbf{Method} & \textbf{Grain} & \textbf{Reduction} & \textbf{Edges (p25)} & \textbf{$\Delta E$} \\
+\midrule
+\multirow{4}{*}{A (97 images)} & Not cleaned & 3.34 & & & \\
+ & \textbf{CVF-SID} & \textbf{1.40} & \textbf{58\%} & 0.83 & 0.49 \\
+ & STBN & 1.96 & 41\% & 0.98 & 0.55 \\
+ & RDRF & 2.25 & 33\% & 0.99 & 0.45 \\
+\midrule
+\multirow{4}{*}{B (823 images)} & Not cleaned & 21.66 & & & \\
+ & \textbf{Frame2Frame} & \textbf{8.79} & \textbf{59\%} & 0.83 & 0.88 \\
+ & PCST & 11.91 & 45\% & 0.85 & 0.99 \\
+ & RDRF & 19.56 & 10\% & 0.94 & 0.54 \\
+\midrule
+\multirow{4}{*}{C (162 images)} & Not cleaned & 8.34 & & & \\
+ & \textbf{PUCA} & \textbf{1.18} & \textbf{86\%} & 0.88 & 0.54 \\
+ & MM-BSN & 2.92 & 65\% & 0.92 & 0.39 \\
+ & AP-BSN & 3.25 & 61\% & 0.92 & 0.43 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/cleaning/phase2_finalists.png}
+\caption{Finalists of each regime after retraining: remaining grain, edges preserved and colour change per image. The dashed lines mark the edge (0.8) and colour (2.5) criteria, and the selected model is coloured.}
+\label{fig:phase2}
+\end{figure}
+
+The visual inspection agrees with the metrics (Figures~\ref{fig:inspection_a} to~\ref{fig:inspection_c}). In each figure, the top row compares a crop without HUD with the output of the three finalists, and the bottom row shows the full frame and what each finalist removed, amplified. When the removed signal is a uniform grey, the model removed only noise; when shapes appear, it also removed detail. The selected models leave the smoothest images, and some building contours appear in what they removed. Therefore, there is a small loss of edges, which the edge criterion keeps below 20\% in 75\% of the images.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/cleaning/inspection_A.jpg}
+\caption{Visual inspection of the finalists of regime A (video 1).}
+\label{fig:inspection_a}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/cleaning/inspection_B.jpg}
+\caption{Visual inspection of the finalists of regime B (video 2).}
+\label{fig:inspection_b}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/cleaning/inspection_C.jpg}
+\caption{Visual inspection of the finalists of regime C (video 3).}
+\label{fig:inspection_c}
+\end{figure}
+
+\Fref{tab:versions} and \fref{fig:versions} compare the three versions of the whole annotated set. Removing the HUD does not change the noise, as expected from the composite inpainting. Denoising with the model of each regime lowers the grain by 58\% in A, 59\% in B and 86\% in C, and $\sigma$ by 40\%, 92\% and 19\%. $\sigma$ drops the most in B, the only regime with fine independent noise, whereas in A and C the noise forms clumps, which the grain measures and $\sigma$ does not.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Median per image in the three versions of the annotated set, by regime.}
+\label{tab:versions}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Regime} & \textbf{Version} & \textbf{$\sigma$} & \textbf{Grain} & \textbf{NIQE} & \textbf{BRISQUE} \\
+\midrule
+\multirow{3}{*}{A (97)} & Original & 0.43 & 3.29 & 6.10 & 47.2 \\
+ & Without HUD & 0.43 & 3.29 & 6.68 & 51.9 \\
+ & Cleaned (CVF-SID) & 0.26 & 1.39 & 10.49 & 71.8 \\
+\midrule
+\multirow{3}{*}{B (823)} & Original & 6.28 & 22.20 & 5.99 & 63.1 \\
+ & Without HUD & 6.16 & 22.20 & 4.58 & 55.3 \\
+ & Cleaned (Frame2Frame) & 0.50 & 9.05 & 6.03 & 51.4 \\
+\midrule
+\multirow{3}{*}{C (162)} & Original & 0.34 & 8.71 & 5.16 & 38.9 \\
+ & Without HUD & 0.34 & 8.71 & 5.85 & 46.7 \\
+ & Cleaned (PUCA) & 0.27 & 1.19 & 9.06 & 66.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/cleaning/versions_noise.png}
+\caption{Noise level $\sigma$ (left) and grain (right) in the three versions of the annotated set, by regime, on a logarithmic scale.}
+\label{fig:versions}
+\end{figure}
+
+The target of NIQE and BRISQUE was not met. Against the unprocessed frame, NIQE worsened by 72\% in A and 76\% in C, and it stayed the same in B ($-0.6\%$). BRISQUE worsened by 52\% in A and 71\% in C, and it improved by 19\% in B, which is the only case above the 8\% target; part of that gain comes from the HUD removal, since cleaning alone improves BRISQUE by 7\% in B. As explained in \fref{sec:cleaning_design}, the models that remove the most grain are the ones that worsen these metrics the most, because the metrics read the sensor grain as natural detail.
+
+\subsubsection{Effect on detection}
+\Fref{tab:yolo} and \fref{fig:yolo} report the detection on the 167 test images. Three results stand out. First, removing the HUD helps detection: recall rises 4.5 points with heavy augmentation and 4.0 points with warm restart. Second, denoising meets the target, since with respect to the version without HUD recall drops 2.0 and 1.4 points, that is, 3.5\% and 2.8\% in relative terms. Third, the small objects gain the most: from the original to the cleaned version, the recall of vehicles goes from 0.559 to 0.608 and from 0.354 to 0.582, and the recall of heavy machinery goes from 0.634 to 0.732 and from 0.659 to 0.780.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Detection on the test set (167 images) with each version of the dataset. Vehicle and heavy machinery are the small-object classes.}
+\label{tab:yolo}
+\begin{tabular}{llccc|ccc}
+\toprule
+ & & \multicolumn{3}{c|}{\textbf{Heavy augmentation}} & \multicolumn{3}{c}{\textbf{Warm restart}} \\
+\textbf{Measure} & \textbf{Class} & \textbf{Orig.} & \textbf{No HUD} & \textbf{Clean} & \textbf{Orig.} & \textbf{No HUD} & \textbf{Clean} \\
+\midrule
+Recall & All & 0.530 & 0.575 & 0.555 & 0.449 & 0.489 & 0.476 \\
+ & Vehicle & 0.559 & 0.566 & 0.608 & 0.354 & 0.505 & 0.582 \\
+ & Machinery & 0.634 & 0.736 & 0.732 & 0.659 & 0.756 & 0.780 \\
+ & Building & 0.503 & 0.519 & 0.464 & 0.378 & 0.526 & 0.394 \\
+ & Road & 0.369 & 0.436 & 0.456 & 0.201 & 0.244 & 0.311 \\
+ & River & 0.586 & 0.621 & 0.517 & 0.655 & 0.414 & 0.310 \\
+\midrule
+Precision & All & 0.503 & 0.639 & 0.702 & 0.700 & 0.564 & 0.549 \\
+mAP@50 & All & 0.500 & 0.584 & 0.597 & 0.536 & 0.475 & 0.475 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/cleaning/yolo_recall_classes.png}
+\caption{Recall of YOLO11m per class with each version of the dataset and each training configuration. The shaded classes are the small objects.}
+\label{fig:yolo}
+\end{figure}
+
+River is the class that loses the most, especially with warm restart. The test set has only 29 river instances, so each one moves recall by several points, and cleaning also removes part of the texture that distinguishes a large and smooth river. The two configurations disagree on precision too: with heavy augmentation it rises from 0.50 to 0.70, while with warm restart it falls from 0.70 to 0.55, because more detections appear and recall and false alarms grow together. With one training run per configuration and 167 test images, differences of one or two points are within the variability between runs, which is why the target asks that cleaning keeps recall.
+
+\Fref{fig:yolo_examples} shows two cases of the test set, one in favour and one against. In the first one, the detector finds 4 of 12 objects with the HUD and makes 3 false alarms; without HUD, it finds 7 of 12 without false alarms, and with the cleaned image it finds 6. In the second one, the objects are faint and have little contrast with the ground: the detector finds both with the HUD, one without HUD and none with the cleaned image. When the image is smoothed, an object that barely stands out from the background can be removed as if it were noise, and this is exactly the risk that the recall target watches.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/cleaning/yolo_examples.jpg}
+\caption{Detection examples on the test set with heavy augmentation: original, without HUD and cleaned. Green boxes are objects found, yellow boxes are objects missed and red boxes are false alarms. The HUD text of the original is pixelated for confidentiality.}
+\label{fig:yolo_examples}
+\end{figure}
+
+\subsubsection{Limitations}
+These results have four main limitations. First, each dominant regime covers most of one video, so with three videos the effect of the regime cannot be separated from the effect of the video, and more videos of the same regimes are needed. Second, the HUD measure counts how much HUD colour remains, but it does not prove that the fill is correct; where the HUD covered something during the whole window, ProPainter generates plausible content, which is why the visual inspection complements the measure. Third, the Frame2Frame used here does not reproduce every detail of the original training scheme, and a run faithful to the paper is in progress. \pendiente{update regime B with the faithful Frame2Frame run if it changes the result.} Finally, each method used the hyperparameters of its paper with the same training budget, without tuning per method, and the inpainting takes hours per video, so the pipeline is a tool for analysis after the flight and does not run in real time.

@@ -1,0 +1,9 @@
+% Component: panoptic segmentation. Author: Manuela Galarza
+% Base text translated from the proposal. Complete with the method actually implemented.
+\subsection{Panoptic segmentation}
+\label{sec:panoptic_design}
+A mining scene combines environmental regions, such as rivers and zones of soil disturbance, with objects such as machinery, dredges, vehicles and buildings, and analysing them separately loses context. This component evaluates whether a joint representation describes the scene better than bounding boxes, in particular for SDZI, whose recall in the baseline was 0.425~\cite{acosta2025eyes}. River and SDZI are modelled as \textit{stuff} categories, and heavy machinery, dredges, makeshift camps, buildings, containers and vehicles as \textit{things}.
+
+The model starts from Panoptic FCN~\cite{li2022panopticfcn}, because it represents \textit{things} and \textit{stuff} in one model and supports point supervision, and it adds a context fusion mechanism that uses the spatial co-occurrence of regions and objects. To avoid a full pixel-level annotation of the training set, each existing box locates its instance and internal points are generated from it. Validation and test, instead, use a reference subset with full pixel-level annotations, which is needed to compute IoU and the panoptic metrics. The number of points per target (P5, P10, P20 and P30) and the context mechanism are the design variables, and the base and context versions are compared with the same data and splits.
+
+\pendiente{Manuela: annotated set for panoptic segmentation, training details and context mechanism.}

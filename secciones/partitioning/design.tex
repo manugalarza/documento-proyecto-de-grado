@@ -1,0 +1,9 @@
+% Component: leakage-free partitioning. Author: Jorge Solórzano
+% Base text translated from the proposal. Complete with the method actually implemented.
+\subsection{Leakage-free partitioning}
+\label{sec:partitioning_design}
+Keeping each file in a single split does not guarantee independence between splits, because different frames can show the same scene or temporally close segments. The partition therefore needs a unit larger than the single frame, and a quantitative way to measure the similarity between splits. To build that unit, each frame keeps a unique identifier, its origin and its position in time, and is described with the visual representations of CLIP~\cite{radford2021clip} and DINOv2~\cite{oquab2024dinov2}. The similarity between frames is measured with the cosine similarity of the normalised embeddings and with the Bhattacharyya distance~\cite{kailath1967bhattacharyya}, and the representations are reduced with t-SNE~\cite{vandermaaten2008tsne} and PaCMAP~\cite{wang2021pacmap}.
+
+On those representations, density-based clustering algorithms are compared (DBSCAN~\cite{ester1996dbscan}, OPTICS~\cite{ankerst1999optics} and HDBSCAN~\cite{mcinnes2017hdbscan}), since they do not need a fixed number of groups and they allow samples without a group. The clusters of the selected configuration are used as indivisible units to build the training, validation and test splits, keeping the coverage of the classes. Since the three versions of the dataset share their file names, the resulting split applies to all of them by matching names.
+
+\pendiente{Jorge: characterisation of the correlation between frames, configurations compared, criterion used to choose one and how the groups were assigned to the splits.}

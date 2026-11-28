@@ -10,6 +10,12 @@
 \usepackage{pgfgantt}
 \usepackage{float}
 \usepackage{graphicx}
+\usepackage{enumitem}
+\setlist{leftmargin=1.4em,itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{2em}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
 
 
 % Visible marker for open items. Search for "\pendiente" to list everything still missing.
@@ -20,14 +26,7 @@
 \begin{titlepage}
     \centering
     \vspace*{0.2cm}
-
-    \begin{figure}[H]
-        \centering
-        \begin{tikzpicture}
-            \draw[draw=gray!50, fill=gray!4, rounded corners=4pt] (0,0) rectangle (7, 2.5);
-            \node[text=gray!60, font=\normalsize] at (3.5, 1.25) {[Uniandes logo]};
-        \end{tikzpicture}
-    \end{figure}
+    \includegraphics[width=6cm]{figures/logo-uniandes.png}
 
     \vspace{1.6cm}
 
@@ -35,7 +34,7 @@
 
     \vspace{2.2cm}
 
-    {\large \textbf{Laura Martínez-Galindo \\ Manuela Galarza \\ Jorge Eduardo Solórzano Díaz} \par}
+    {\large \textbf{Laura Martinez-Galindo \\ Manuela Galarza \\ Jorge Eduardo Solórzano Díaz} \par}
     \vspace{0.4cm}
     {\normalsize Advisor: Juan Pablo Reyes Gómez, PhD \\ Co-advisor: Mario Linares-Vásquez, PhD \par}
 
@@ -54,18 +53,19 @@
 \tableofcontents
 \newpage
 
-% Structure follows the ISIS undergraduate thesis guide (estructurapgisis.doc).
+% Structure: the one most used in the Uniandes theses of the Ejemplos folder
+% (Introduction, State of the Art, Objectives, Methodology, Design and Implementation, Results, Conclusions).
 % Each component lives in its own folder so the three authors can edit without conflicts:
-%   secciones/cleaning/      -> Laura Martínez-Galindo
+%   secciones/cleaning/      -> Laura Martinez-Galindo
 %   secciones/partitioning/  -> Jorge Solórzano
 %   secciones/panoptic/      -> Manuela Galarza
 \input{secciones/00_abstract}
 \input{secciones/01_introduction}
-\input{secciones/02_general_description}
-\input{secciones/03_design_specifications}
-\input{secciones/04_design_development}
-\input{secciones/05_implementation}
-\input{secciones/06_validation}
+\input{secciones/02_state_of_the_art}
+\input{secciones/03_objectives}
+\input{secciones/04_methodology}
+\input{secciones/05_design_implementation}
+\input{secciones/06_results}
 \input{secciones/07_conclusions}
 
 \printbibliography

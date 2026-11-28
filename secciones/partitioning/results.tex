@@ -1,0 +1,24 @@
+% Component: leakage-free partitioning. Author: Jorge Solórzano
+\subsection{Leakage-free partitioning}
+\label{sec:partitioning_results}
+The split used in the detection experiments of this document has 93 groups of correlated frames, each one assigned to a single split, with 777 images for training, 172 for validation and 167 for test. The 1,170 relations registered between images were checked, and none of them crosses from one split to another. \Fref{tab:split} shows the composition of each split by video and by class. Training keeps about two thirds of the boxes of every class, and the five classes appear in the three splits.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Composition of the leakage-free split used in this document: groups, images per video and boxes per class.}
+\label{tab:split}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+\textbf{Split} & \textbf{Groups} & \textbf{V1} & \textbf{V2} & \textbf{V3} & \textbf{Building} & \textbf{Road} & \textbf{Vehicle} & \textbf{Machinery} & \textbf{River} \\
+\midrule
+Train & 50 & 108 & 589 & 80 & 2,443 & 995 & 387 & 165 & 133 \\
+Validation & 17 & 3 & 135 & 34 & 718 & 211 & 63 & 35 & 28 \\
+Test & 26 & 3 & 115 & 49 & 536 & 225 & 79 & 41 & 29 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The comparison between three schemes, the previous split~\cite{acosta2025eyes}, a reproducible random split and the cluster-based split, uses the similarity between splits and the performance of the detector (Precision, Recall, mAP@50 and mAP@50--95), with comparable architecture, preprocessing and training. The metrics of the detector are read together with the similarity measures, because a change in performance alone is not evidence of less leakage.
+
+\pendiente{Jorge: results of the comparison between the three schemes.}

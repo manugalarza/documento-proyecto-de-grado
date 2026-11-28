@@ -1,0 +1,30 @@
+\section{Objectives}
+\label{sec:objectives}
+
+\subsection{General objective}
+Implement a functional and reproducible pipeline for the detection of illegal mining in FLIR videos recorded by aircraft of the Colombian Aerospace Force over the Colombian Amazon, which combines noise cleaning, leakage-free data partitioning and panoptic segmentation.
+
+\subsection{Specific objectives}
+The specific objectives are grouped by component. For HUD and noise cleaning:
+\begin{enumerate}
+    \item Quantify the HUD reduction before and after a method based on heuristic segmentation and inpainting, verifying a decrease of at least 80\% of the pixels identified as HUD.
+    \item Implement at least three self-supervised denoising models, including spatial and temporal approaches, and evaluate them with the no-reference metrics NIQE and BRISQUE, seeking a reduction of at least 8\% with respect to the unprocessed video.
+    \item Evaluate the effect of HUD removal and noise reduction on the detection of small objects, comparing detected instances and recall to verify that recall stays within $\pm 5\%$, with visual inspection of the results.
+\end{enumerate}
+\pendiente{the approved proposal had a fourth cleaning objective (dense video captioning with a vision-language model). State whether it was descoped with the advisor or report it.}
+
+For leakage-free partitioning:
+\begin{enumerate}[resume]
+    \item Characterise the spatio-temporal correlation between frames with visual representations from pretrained models (DINOv2 and CLIP) and similarity or distance measures (cosine similarity and Bhattacharyya distance).
+    \item Compare clustering strategies on those representations, using dimensionality reduction and density-based algorithms.
+    \item Implement a partitioning strategy that assigns each scene or cluster as a whole to a single split, with adequate class coverage.
+    \item Validate the scheme against the previous split and a random split, measuring the similarity between splits and comparing detector performance with Precision, Recall, mAP@50 and mAP@50--95.
+    \item Assemble the cleaning, partitioning and panoptic segmentation components into a functional and reproducible pipeline.
+\end{enumerate}
+
+For panoptic segmentation:
+\begin{enumerate}[resume]
+    \item Design and train an architecture based on Panoptic FCN that combines semantic segmentation of river and SDZI with the existing object annotations (heavy machinery, dredges, makeshift camps, buildings, containers and vehicles).
+    \item Evaluate the full pipeline with panoptic segmentation metrics (Panoptic Quality and its components), semantic segmentation metrics (IoU and F1 per class) and instance detection metrics (recall and precision per class), reaching a recall of at least 0.6 for SDZI under a criterion comparable with the baseline.
+    \item Validate the pipeline qualitatively through a demonstration to the Colombian Aerospace Force, with an instrument that records its observations.
+\end{enumerate}

@@ -1,9 +1,0 @@
-% Component: panoptic segmentation. Author: Manuela Galarza
-% Base text translated from the proposal; complete with the alternatives actually compared.
-\subsubsection{Panoptic segmentation}
-\label{sec:panoptic_alternatives}
-A mining scene combines environmental regions, such as rivers and zones of soil disturbance, with objects such as machinery, dredges, vehicles and buildings. Analysing them separately loses context. This component evaluates whether a joint representation describes the scene better than bounding boxes, in particular for SDZI, whose recall in the baseline was 0.425~\cite{acosta2025eyes}.
-
-River and SDZI are modelled as \textit{stuff} categories; heavy machinery, dredges, makeshift camps, buildings, containers and vehicles as \textit{things}. The alternatives considered are panoptic architectures (Panoptic-DeepLab~\cite{cheng2020panopticdeeplab}, Mask2Former~\cite{cheng2022mask2former} and Panoptic FCN~\cite{li2022panopticfcn}) and the type of supervision (full pixel-level masks or points). Panoptic FCN was chosen because it represents \textit{things} and \textit{stuff} in one model and supports point supervision. The number of points per target (P5, P10, P20 and P30) and a context fusion mechanism between regions and objects are the design variables.
-
-\pendiente{Manuela: evidence used to choose the architecture and the supervision.}

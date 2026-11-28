@@ -1,0 +1,13 @@
+\section{Design and Implementation}
+\label{sec:design}
+This section describes how each component was designed and implemented, and how the three of them are connected. Each component follows the phases of CRISP-ML(Q): it starts from the understanding of its data, it compares alternatives and it fixes a method that can be repeated on a new video.
+
+\input{secciones/cleaning/design}
+\input{secciones/partitioning/design}
+\input{secciones/panoptic/design}
+
+\subsection{Pipeline integration}
+\label{sec:integration}
+The output of each stage is the input of the next one. Cleaning delivers the three versions of the dataset together with a correspondence file that gives, for each image, its video, frame, second and sensor regime. Partitioning assigns each image to training, validation or test by its file name, so the same split serves the three versions, and panoptic segmentation consumes those splits. This makes it possible to isolate the effect of cleaning and of leakage control on the final performance. For a new video, the denoisers do not need to be retrained: its regime is read from the HUD and the model already selected for that regime is applied, and if an unknown regime appears, the reader marks it so that it can be characterised.
+
+\pendiente{execution times of the partitioning and panoptic stages, and how the full pipeline is run.}
