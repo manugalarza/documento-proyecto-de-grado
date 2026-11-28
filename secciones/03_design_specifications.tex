@@ -1,0 +1,59 @@
+\section{Design and Specifications}
+\label{sec:design_spec}
+
+\subsection{Problem definition}
+The pipeline receives raw FLIR videos and their annotated frames, and must deliver: (1) clean versions of the annotated frames, without HUD and with less noise, that keep the file names and labels of the originals; (2) a training, validation and test split in which no group of correlated frames is shared between splits; and (3) a panoptic segmentation model that represents regions and objects of a mining scene together. Each stage must run on the Hypatia cluster of Universidad de los Andes and be reproducible from versioned code and configuration.
+
+\subsection{Specifications}
+
+\subsubsection{Functional requirements}
+\begin{table}[H]
+\centering
+\small
+\caption{Functional requirements by component.}
+\label{tab:functional}
+\begin{tabular}{p{0.08\textwidth}p{0.16\textwidth}p{0.66\textwidth}}
+\toprule
+\textbf{ID} & \textbf{Component} & \textbf{Requirement} \\
+\midrule
+FR1 & Cleaning & Locate the exact video frame of each annotated image. \\
+FR2 & Cleaning & Segment the HUD of each frame and fill it with content of the scene. \\
+FR3 & Cleaning & Identify the operating regime of the sensor in each frame from the HUD text. \\
+FR4 & Cleaning & Apply to each frame the denoising model selected for its regime. \\
+FR5 & Cleaning & Deliver three dataset versions (original, without HUD, cleaned) with identical names and labels. \\
+FR6 & Partitioning & Group highly correlated frames and assign each group as a whole to one split. \\
+FR7 & Partitioning & Apply the same split to the three dataset versions by file name. \\
+FR8 & Panoptic & Train a panoptic model from point annotations and predict \textit{stuff} and \textit{things}. \\
+FR9 & Pipeline & Run the three stages in sequence on a new video. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Non-functional requirements and acceptance levels}
+\begin{table}[H]
+\centering
+\small
+\caption{Acceptance levels. The cleaning targets come from the approved proposal.}
+\label{tab:acceptance}
+\begin{tabular}{p{0.16\textwidth}p{0.42\textwidth}p{0.32\textwidth}}
+\toprule
+\textbf{Component} & \textbf{Measure} & \textbf{Acceptance level} \\
+\midrule
+Cleaning & HUD pixels removed per image & $\geq 80\%$ \\
+Cleaning & NIQE and BRISQUE versus the unprocessed video & reduction $\geq 8\%$ \\
+Cleaning & Recall of the detector on cleaned versus non-cleaned images & within $\pm 5\%$ \\
+Partitioning & Groups shared between splits & none \\
+Panoptic & Recall of SDZI under a criterion comparable with the baseline & $\geq 0.6$ \\
+All & Reproducibility & versioned code, configuration and metrics \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Constraints}
+\begin{itemize}
+    \item \textbf{Confidentiality and ethics.} The videos are secondary data from a military source. Their handling follows the data protocol approved by the Ethics Committee: videos, frames and any artefact that allows their reconstruction are confidential and stay out of public repositories. This document only shows authorised visual examples, with the HUD text that identifies the flight or the sensor pixelated, and refers to the sensor regimes by letter.
+    \item \textbf{No clean reference.} There is no noise-free version of the videos, so denoising must be self-supervised and evaluated without reference.
+    \item \textbf{Video format.} The videos are standard digital files (H.264, 8 bits, RGB). They carry no radiometric values, and their noise includes compression artefacts.
+    \item \textbf{Computing resources.} All experiments run on the Hypatia cluster through the Slurm job manager, with a limited GPU budget per job. This limits the number of training steps and of methods that can be compared.
+    \item \textbf{Annotations.} The detection labels come from previous work~\cite{acosta2025eyes}. Pixel-level labels for panoptic segmentation must be built within the project.
+\end{itemize}

@@ -1,0 +1,66 @@
+% Component: HUD and noise cleaning. Author: Laura Martínez-Galindo
+\subsection{HUD and noise cleaning}
+\label{sec:cleaning_implementation}
+For each video, the cleaning stage runs five steps: frame extraction at the original frame rate, regime reading, HUD mask, inpainting and denoising with the model of each regime. The steps are scripts launched as Slurm jobs on Hypatia, and each one writes its outputs with the same file names, so the next step can pick them up.
+
+\subsubsection{HUD mask}
+The mask is built in three steps:
+\begin{enumerate}
+    \item \textbf{Colour.} Pixels with saturated green or red, the two colours of the HUD, are selected in the HSV space.
+    \item \textbf{Persistence in time.} The video is cut into windows of 8 seconds (250 frames), and each pixel counts as HUD if it has the HUD colour in at least 30\% of the frames of its window. The HUD stays in the same place, while green vegetation moves with the camera and does not pass the threshold. The threshold is 30\% because the HUD digits change: a pixel of a digit is lit only part of the time.
+    \item \textbf{Clean-up.} Holes inside the characters are filled and the mask is dilated by one pixel so that the fill covers the anti-aliased border of the text.
+\end{enumerate}
+
+\subsubsection{Inpainting}
+ProPainter~\cite{zhou2023propainter} fills the masked region in three steps: it completes the optical flow inside the mask, copies real pixels from the frames where that part of the ground was not covered, and fills the little that no frame showed with a spatio-temporal transformer. The result is stored as a composite: the final frame is the original, and only the pixels inside the mask come from ProPainter. In this way the noise of the rest of the image stays intact for the next step. Inpainting is the most expensive step: about 3.7 hours for video 1, 15.3 hours for video 2 and 6.9 hours for video 3 on Hypatia.
+
+\subsubsection{Final denoising models}
+The three finalists of each regime were retrained with all the frames of the regime and 12,000 steps, keeping the separation from the annotated images, and were evaluated on the annotated images of the regime (97 in A, 823 in B and 162 in C). \Fref{tab:phase2} summarises the results and \fref{fig:phase2} shows their distributions. All finalists meet the edge and colour criteria, and the method that leaves the least grain wins in each regime:
+
+\begin{itemize}
+    \item \textbf{Regime A: CVF-SID}~\cite{neshatavar2022cvfsid}. It separates each frame into a clean image, noise that depends on the signal and independent noise, and learns that separation by requiring that the parts stay consistent with the input when they are recombined.
+    \item \textbf{Regime B: Frame2Frame}~\cite{ehret2019modelblind}. It uses the neighbouring frame, aligned with optical flow, as the target: the scene repeats between frames and the grain does not. Its output uses the colour correction described above.
+    \item \textbf{Regime C: PUCA}~\cite{jang2023puca}. It is a blind-spot network: it predicts each pixel from its neighbours without seeing it, and the noise of that pixel cannot be guessed from them.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Finalists after retraining (median per image). Grain reduction is relative to the image without HUD and not cleaned.}
+\label{tab:phase2}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Regime} & \textbf{Method} & \textbf{Grain} & \textbf{Reduction} & \textbf{Edges (p25)} & \textbf{$\Delta E$} \\
+\midrule
+\multirow{4}{*}{A (97 images)} & not cleaned & 3.34 & -- & -- & -- \\
+ & \textbf{CVF-SID} & \textbf{1.40} & \textbf{58\%} & 0.83 & 0.49 \\
+ & STBN & 1.96 & 41\% & 0.98 & 0.55 \\
+ & RDRF & 2.25 & 33\% & 0.99 & 0.45 \\
+\midrule
+\multirow{4}{*}{B (823 images)} & not cleaned & 21.66 & -- & -- & -- \\
+ & \textbf{Frame2Frame} & \textbf{8.79} & \textbf{59\%} & 0.83 & 0.88 \\
+ & PCST & 11.91 & 45\% & 0.85 & 0.99 \\
+ & RDRF & 19.56 & 10\% & 0.94 & 0.54 \\
+\midrule
+\multirow{4}{*}{C (162 images)} & not cleaned & 8.34 & -- & -- & -- \\
+ & \textbf{PUCA} & \textbf{1.18} & \textbf{86\%} & 0.88 & 0.54 \\
+ & MM-BSN & 2.92 & 65\% & 0.92 & 0.39 \\
+ & AP-BSN & 3.25 & 61\% & 0.92 & 0.43 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/cleaning/phase2_finalists.png}
+\caption{Finalists of each regime after retraining: remaining grain, edges preserved and colour change per image. Dashed lines mark the edge (0.8) and colour (2.5) criteria. The selected model is coloured.}
+\label{fig:phase2}
+\end{figure}
+
+\subsubsection{Building the three dataset versions}
+\begin{enumerate}
+    \item \textbf{Original.} The exact frame of each annotated image, extracted from the video at full quality.
+    \item \textbf{Without HUD.} The same frame taken from the inpainted video.
+    \item \textbf{Cleaned.} The frame without HUD processed by the model of its regime. The 34 images of minority regimes are copied from the version without HUD.
+\end{enumerate}
+The three versions keep the file names and the YOLO labels of the original, and a correspondence file records for each image its video, frame, second and regime.

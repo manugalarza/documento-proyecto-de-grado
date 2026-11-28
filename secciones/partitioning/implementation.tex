@@ -1,0 +1,8 @@
+% Component: leakage-free partitioning. Author: Jorge Solórzano
+\subsection{Leakage-free partitioning}
+\label{sec:partitioning_implementation}
+Each frame keeps a unique identifier, its origin and its position in time. The clusters of the selected configuration are used as indivisible units to build the training, validation and test splits, keeping the coverage of the classes. Since the three dataset versions share file names, the resulting split applies to all of them by matching names.
+
+The split used in the detection experiments of this document has 93 groups of correlated frames, each assigned to a single split, with 777 training, 172 validation and 167 test images.
+
+\pendiente{Jorge: implementation details (features, reduction, clustering parameters), how the groups were assigned to the splits and class coverage per split.}

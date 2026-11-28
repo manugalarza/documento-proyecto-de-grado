@@ -1,0 +1,99 @@
+% Component: HUD and noise cleaning. Author: Laura Martínez-Galindo
+\subsubsection{HUD and noise cleaning}
+\label{sec:cleaning_alternatives}
+This component delivers three versions of the annotated set: \texttt{dataset\_original} (the exact video frame), \texttt{dataset\_sin\_hud} and \texttt{dataset\_denoised}. Since there is no clean version of the videos, the whole process is self-supervised and is evaluated with no-reference metrics and visual inspection. Results are reported per image, as distributions.
+
+\paragraph{Sensor regime.}
+The camera combines several sensors and enhancement filters, and the active combination, which this document calls the \textit{regime}, is written in a corner of the HUD. The regime is read directly from that text: every 15 frames, each line of that corner is compared with text templates. A line that matches no template is marked as unknown, its crop is saved, the template is added and the video is read again. A reading is valid only if it agrees with the previous and the next one, so transitions are not used.
+
+The reader found eight regimes, plus two that last less than 0.2\% of the time, and left no frame unread. Each video has one dominant regime, and the three dominant regimes use the visible sensor with different filters. They are called A, B and C: regime A covers 91\% of video 1, regime B 84\% of video 2 and regime C 90\% of video 3 (\fref{fig:regimes}). Together they cover 1,082 of the 1,116 annotated images (97\%): 97 in regime A, 823 in B and 162 in C. The other 34 belong to minority regimes (thermal, low light and short-wave infrared).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/cleaning/regimes_timeline.png}\\[0.3cm]
+\includegraphics[width=0.8\textwidth]{figures/cleaning/regimes_share.png}
+\caption{Sensor regime along each video (top) and share of each regime in each video (bottom). Regimes are anonymised with letters.}
+\label{fig:regimes}
+\end{figure}
+
+\paragraph{Noise by regime.}
+For each dominant regime, 60 frames spread over all its segments were measured outside the HUD and outside the strongest edges of the scene: the noise level $\sigma$ with Immerkær's estimator~\cite{immerkaer1996fast}, which subtracts from each pixel its neighbours so that only noise remains in flat areas; the correlation of the noise with the neighbouring pixel; the share of salt-and-pepper pixels; and the strength of the $8\times8$ compression blocks. \Fref{tab:noise} and \fref{fig:noise_regime} summarise the results.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Noise of the dominant regimes: median over 60 frames (for $\sigma$, also the p25--p75 range). $\sigma$ is in grey levels (0--255).}
+\label{tab:noise}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Regime} & \textbf{$\sigma$ p50 [p25--p75]} & \textbf{Corr. at 1 px} & \textbf{Salt and pepper} & \textbf{Blocks} \\
+\midrule
+A (video 1) & 0.36 [0.28--0.44] & 0.46 & 0.00\% & 1.20 \\
+B (video 2) & 4.89 [3.58--6.71] & 0.34 & 3.57\% & 1.39 \\
+C (video 3) & 0.24 [0.15--0.36] & 0.43 & 0.00\% & 1.63 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/cleaning/noise_by_regime.png}
+\caption{Noise characteristics of the three dominant regimes. Each point is a frame.}
+\label{fig:noise_regime}
+\end{figure}
+
+Four modelling decisions come from this measurement:
+\begin{itemize}
+    \item \textbf{The regime defines the type of noise.} In B the noise is high, fine-grained, almost independent between pixels and with impulses. In A and C it is low and correlated with the neighbour, so it forms clumps; in C the compression blocks are also stronger.
+    \item \textbf{One model per regime.} Since the noise changes with the regime, each dominant regime gets its own denoiser. A new video is assigned to a model by reading its regime.
+    \item \textbf{A one-pixel blind spot is not enough} when the noise resembles the neighbour, because the network can copy it. Regimes A and C need methods that break that correlation.
+    \item \textbf{$\sigma$ misses the clumps.} In A and C, $\sigma$ is close to the 8-bit quantisation limit, yet the images look grainy. The grain is formed by clumps of 2 to 4 pixels that a $3\times3$ estimator does not see, so the selection needs a measure at that scale.
+\end{itemize}
+
+\paragraph{HUD removal.}
+Two families were considered to fill the HUD area. Single-image inpainting, such as Telea or Navier--Stokes, fills the mask with the neighbourhood of the same frame and leaves smooth stains where the HUD is large, such as the central reticle. Video inpainting takes advantage of a property of these videos: the HUD stays fixed on the screen while the scene moves, so what the HUD covers in one frame is visible in another. ProPainter~\cite{zhou2023propainter} was chosen because it propagates real pixels from other frames with optical flow and only generates the content that no frame shows.
+
+\paragraph{Denoising: exploratory phase.}
+A first phase tested spatial methods (Noise2Noise~\cite{lehtinen2018noise2noise}, Noise2Void~\cite{krull2019noise2void}, StructN2V~\cite{broaddus2020structn2v}, Neighbor2Neighbor~\cite{huang2021neighbor2neighbor} and Blind2Unblind~\cite{wang2022blind2unblind}), temporal methods (UDVD~\cite{sheth2021udvd} and Frames2Residual~\cite{ji2026frames2residual}, among others) and ensembles, trained on video fragments without separating regimes. This phase left two findings that changed the design. First, the best model changed from one video to another, which led to the regime characterisation above. Second, NIQE and BRISQUE alone rewarded blur: the models that lowered them the most in video 2 kept only a fraction of the original sharpness. For this reason, the selection combines measures of grain, edge preservation and colour, and visual inspection.
+
+\paragraph{Denoising: metrics.}
+\begin{itemize}
+    \item \textbf{Grain}: standard deviation of the image minus its Gaussian-smoothed version ($\sigma = 2$), outside the edges. It sees the clumps of 2 to 4 pixels that form the visible grain. Lower is better.
+    \item \textbf{Edges preserved}: edge strength after cleaning divided by edge strength before, per image. A method must keep at least 0.8 in 75\% of the images (p25 $\geq 0.8$), so a method that only blurs cannot win.
+    \item \textbf{Colour change $\Delta E$}: colour difference between the input and the output on smoothed images. A median below 2.5 is barely perceptible.
+    \item \textbf{NIQE~\cite{mittal2013making} and BRISQUE~\cite{mittal2012noreference}}: the metrics of the proposal. They are reported for every method.
+\end{itemize}
+The selection rule is: discard the methods that lose edges or change the colour, and among the rest, choose the one that leaves the least grain.
+
+\paragraph{Denoising: comparison of 47 methods.}
+All methods follow the same protocol:
+\begin{enumerate}
+    \item \textbf{Training.} 1,500 frames of the regime taken from the full videos, evenly spaced over all its segments, with 4,000 steps and the hyperparameters of each method's paper. Training patches are drawn outside the HUD.
+    \item \textbf{Separation.} The 90 frames (3 seconds) before and after each annotated image are excluded, so during selection the model does not see the images it will clean.
+    \item \textbf{Evaluation.} Up to 300 images of the set without HUD per regime, with the HUD pixels excluded from the metrics.
+\end{enumerate}
+
+The comparison covered 47 methods in the three regimes (141 runs): blind-spot networks, pair- and mask-based self-supervised methods, transformers, zero-shot methods that train one network per image, temporal methods that use neighbouring frames, classical filters as reference and ensembles. Several networks shifted the colour, so their outputs were corrected by taking the brightness from the network and the colour from the smoothed input. \Fref{fig:top3} shows each method by the share of grain it removed and the edges it preserved, for the methods that produced a complete output for each regime (39, 44 and 44). In each regime, the three finalists were chosen among the methods that meet the edge and colour criteria, balancing the grain removed with the edges preserved and checking them visually:
+
+\begin{itemize}
+    \item Regime A: CVF-SID~\cite{neshatavar2022cvfsid}, STBN and RDRF.
+    \item Regime B: Frame2Frame~\cite{ehret2019modelblind}, PCST and RDRF.
+    \item Regime C: PUCA~\cite{jang2023puca}, MM-BSN~\cite{zhang2023mmbsn} and AP-BSN~\cite{lee2022apbsn}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/cleaning/top3_selection.png}
+\caption{Comparison of methods per regime. Each point is a method: share of grain removed (x) and edges preserved in 75\% of the images (y). The dashed line marks the 0.8 edge criterion. The numbered circles are the three finalists.}
+\label{fig:top3}
+\end{figure}
+
+\paragraph{Why NIQE and BRISQUE are not used to select.}
+NIQE and BRISQUE compare an image with statistics of sharp natural photographs. Sensor grain looks like fine detail to them, so removing it makes the image look less natural and the score gets worse. \Fref{fig:grain_iqa} shows this across the methods of the comparison: the more grain a method removed, the more NIQE worsened, with a Pearson correlation between $-0.70$ and $-0.85$ in the three regimes. BRISQUE followed the same trend in regimes A and C and showed no clear relation in regime B. Choosing by these metrics would favour the methods that clean the least, so they are reported but not used to select.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/cleaning/grain_vs_iqa.png}
+\caption{Grain removed against the improvement in NIQE (left) and BRISQUE (right) for each method of the comparison. Stars mark the selected model of each regime. The dashed line is the 8\% target of the proposal.}
+\label{fig:grain_iqa}
+\end{figure}

@@ -1,0 +1,63 @@
+\section{General Description}
+\label{sec:general}
+
+\subsection{Objectives}
+\label{sec:objectives}
+
+\subsubsection{General objective}
+Implement a functional and reproducible pipeline for the detection of illegal mining in FLIR videos recorded by aircraft of the Colombian Aerospace Force over the Colombian Amazon, which combines noise cleaning, leakage-free data partitioning and panoptic segmentation.
+
+\subsubsection{Specific objectives: HUD and noise cleaning}
+\begin{enumerate}
+    \item Quantify the HUD reduction before and after a method based on heuristic segmentation and inpainting, verifying a decrease of at least 80\% of the pixels identified as HUD.
+    \item Implement at least three self-supervised denoising models, including spatial and temporal approaches, and evaluate them with the no-reference metrics NIQE and BRISQUE, seeking a reduction of at least 8\% with respect to the unprocessed video.
+    \item Evaluate the effect of HUD removal and noise reduction on the detection of small objects, comparing detected instances and recall to verify that recall stays within $\pm 5\%$, with visual inspection of the results.
+\end{enumerate}
+\pendiente{the approved proposal had a fourth cleaning objective (dense video captioning with a vision-language model). State here whether it was descoped with the advisor or report it.}
+
+\subsubsection{Specific objectives: leakage-free partitioning}
+\begin{enumerate}
+    \item Characterise the spatio-temporal correlation between frames with visual representations from pretrained models (DINOv2 and CLIP) and similarity or distance measures (cosine similarity and Bhattacharyya distance).
+    \item Compare clustering strategies on those representations, using dimensionality reduction and density-based algorithms.
+    \item Implement a partitioning strategy that assigns each scene or cluster as a whole to a single split, with adequate class coverage.
+    \item Validate the scheme against the previous split and a random split, measuring the similarity between splits and comparing detector performance with Precision, Recall, mAP@50 and mAP@50--95.
+    \item Assemble the cleaning, partitioning and panoptic segmentation components into a functional and reproducible pipeline.
+\end{enumerate}
+
+\subsubsection{Specific objectives: panoptic segmentation}
+\begin{enumerate}
+    \item Design and train an architecture based on Panoptic FCN that combines semantic segmentation of river and SDZI with the existing object annotations (heavy machinery, dredges, makeshift camps, buildings, containers and vehicles).
+    \item Evaluate the full pipeline with panoptic segmentation metrics (Panoptic Quality and its components), semantic segmentation metrics (IoU and F1 per class) and instance detection metrics (recall and precision per class), reaching a recall of at least 0.6 for SDZI under a criterion comparable with the baseline.
+    \item Validate the pipeline qualitatively through a demonstration to the Colombian Aerospace Force, with an instrument that records its observations.
+\end{enumerate}
+
+\subsection{Background}
+\label{sec:background}
+
+\subsubsection{Previous work on the FAC videos}
+The closest antecedents are two works on FLIR videos provided by the FAC. Acosta-Bernal et al.~\cite{acosta2025eyes} extracted 1,657 frames from a 777-second video and trained YOLOv11 to detect buildings, roads, rivers, zones of soil disturbance and vehicles. With median filtering and CLAHE, recall went from 0.637 to 0.663 and mAP@50 from 0.536 to 0.721. The authors note that the limited number of scenes makes data leakage hard to control, and SDZI was the weakest class (recall 0.425, mAP@50 0.402). De la Hoz~\cite{delahoz2025enhancing} improved EagleView AI, a prototype born in an FAC innovation challenge, with a modular architecture for long videos. In both works, preprocessing supported detection and was not evaluated on its own.
+
+\subsubsection{Cleaning of aerial video}
+Preprocessing can help detection in infrared aerial images~\cite{jiang2023infrared,ozyurt2024contrast}, and noise, blur and low contrast hurt small objects the most~\cite{hovhannisyan2025thermal,luo2025yolosmug,wang2026sgwdetr}.
+
+When no clean reference exists, denoising must be self-supervised. Noise2Noise showed that a network can learn from pairs of independent noisy images of the same scene~\cite{lehtinen2018noise2noise}. Noise2Void removes the need for pairs with a blind spot that hides the central pixel~\cite{krull2019noise2void}, and StructN2V extends the mask to spatially structured noise~\cite{broaddus2020structn2v}. Neighbor2Neighbor builds pairs from a single frame by subsampling neighbouring pixels~\cite{huang2021neighbor2neighbor}, and Blind2Unblind also uses the masked pixels~\cite{wang2022blind2unblind}. Real camera noise is correlated between neighbouring pixels: AP-BSN separates the pixels before the network to break that correlation~\cite{lee2022apbsn}, MM-BSN combines several masks~\cite{zhang2023mmbsn} and PUCA adds patch unshuffling and channel attention to the blind-spot network~\cite{jang2023puca}. CVF-SID splits an image into a clean component and two noise components, one dependent on the signal and one independent~\cite{neshatavar2022cvfsid}. In video, Frame-to-Frame aligns consecutive frames with optical flow and uses one as the target of the other~\cite{ehret2019modelblind}, UDVD predicts each pixel from its spatial and temporal neighbours~\cite{sheth2021udvd} and Frames2Residual separates the background structure from the dynamic residual~\cite{ji2026frames2residual}. To remove overlaid information, ProPainter combines flow-guided propagation with a spatio-temporal transformer~\cite{zhou2023propainter}.
+
+Without a reference, quality is usually measured with NIQE~\cite{mittal2013making}, which compares the image with statistics of natural images, and BRISQUE~\cite{mittal2012noreference}, which uses local image statistics.
+
+\subsubsection{Data leakage and partitioning}
+When information from the test set influences training, that set no longer represents unseen data and generalisation is overestimated~\cite{sasse2025leakage}. Kapoor and Narayanan identify eight types of leakage and show that fixing them can change the conclusions of a study~\cite{kapoor2023leakage}. In remote sensing, the spatial correlation between training and test samples biases the error estimate~\cite{hansch2017correct}.
+
+Figueiredo and Mendes~\cite{figueiredo2024leakage} address this problem in datasets built from video: they extract CLIP features, reduce them with t-SNE, compare DBSCAN, OPTICS and agglomerative clustering, and assign each cluster as a whole to a single split. This is the main methodological antecedent of the partitioning component. Candidate visual representations are CLIP~\cite{radford2021clip} and DINOv2~\cite{oquab2024dinov2}; for dimensionality reduction, PaCMAP preserves local and global relations~\cite{wang2021pacmap}; and for clustering, HDBSCAN finds groups of irregular shape and varying density~\cite{mcinnes2017hdbscan,glazner2025findleak}.
+
+\subsubsection{Panoptic segmentation and point supervision}
+Most work on mining and environmental degradation treats the problem as classification, detection or semantic segmentation alone, on satellite images~\cite{balaniuk2020mining,camalan2022change,deandrade2022deforestation,lemesneto2026sar}. Machinery has also been detected and segmented from aerial platforms~\cite{ersoz2024aidcon,liu2026lightweight}, but separately from the environmental regions.
+
+Panoptic segmentation~\cite{kirillov2019panoptic} unifies semantic and instance segmentation by representing both \textit{stuff} categories (continuous regions) and \textit{things} (countable objects), with Panoptic Quality as a joint metric. Panoptic-DeepLab~\cite{cheng2020panopticdeeplab} and Mask2Former~\cite{cheng2022mask2former} are reference models, and their use on aerial images faces the cost of annotation, scarce data and changes of scale~\cite{decarvalho2022panoptic,cheng2024uavreview}.
+
+To lower the cost of pixel-level annotation, several works train with point annotations~\cite{wang2020weakly,wu2022dbfnet,chan2025sparse}, sometimes with SAM to generate pseudo-labels~\cite{metasam2}. Panoptic FCN~\cite{li2022panopticfcn} brings point supervision to panoptic segmentation and keeps most of the fully supervised performance with 20 points per target; Point2Mask~\cite{li2023point2mask} reduces it to a single point. Finally, relations between objects and regions improve the interpretation of aerial scenes~\cite{ren2024context}, and of mining scenes with few labelled samples in particular~\cite{dong2025mining}.
+
+\subsection{Problem identification}
+\label{sec:problem}
+Self-supervised denoising and video inpainting have not been integrated and evaluated systematically on real aerial surveillance videos for illegal mining detection. The partitioning of these data has not controlled the correlation between frames. And no approach was found that combines panoptic segmentation, point supervision and spatial context on FLIR images of the Amazon. This project addresses the three gaps in one pipeline.
+
+For the cleaning component, the problem has three parts. First, the HUD covers the centre and the corners of every frame, exactly where small objects of interest may appear, and the content it hides must be recovered from other frames or generated. Second, there is no clean version of the videos, so a denoiser can only learn from the noisy video itself, and its quality can only be judged without reference. Third, the objects that matter most for surveillance, such as vehicles and machinery, are small: a vehicle covers a median of 0.27\% of the frame and 92\% of vehicles cover less than 1\%. A denoiser that confuses them with grain would erase them, so cleaning must also be judged by its effect on detection.

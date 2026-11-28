@@ -1,7 +1,8 @@
 \documentclass[12pt,letterpaper]{article}
 
 \input{preamble}
-\usepackage[spanish,es-nodecimaldot,es-tabla]{babel}
+\usepackage[english]{babel}
+\usepackage{csquotes}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{newtxtext,newtxmath}
 \usepackage{setspace}
@@ -10,10 +11,9 @@
 \usepackage{float}
 \usepackage{graphicx}
 
-\renewcommand{\contentsname}{Tabla de Contenido}
 
-% Marca visible para lo que falta completar. Buscar "\pendiente" para ver todo lo abierto.
-\newcommand{\pendiente}[1]{\textcolor{red}{[Pendiente: #1]}}
+% Visible marker for open items. Search for "\pendiente" to list everything still missing.
+\newcommand{\pendiente}[1]{\textcolor{red}{[Pending: #1]}}
 
 \begin{document}
 
@@ -25,26 +25,26 @@
         \centering
         \begin{tikzpicture}
             \draw[draw=gray!50, fill=gray!4, rounded corners=4pt] (0,0) rectangle (7, 2.5);
-            \node[text=gray!60, font=\normalsize] at (3.5, 1.25) {[Logo UniAndes]};
+            \node[text=gray!60, font=\normalsize] at (3.5, 1.25) {[Uniandes logo]};
         \end{tikzpicture}
     \end{figure}
 
     \vspace{1.6cm}
 
-    {\Large \bfseries Detección Automática de Minería Ilegal en la Amazonía Colombiana usando Videos FLIR: Un Enfoque Integral de Limpieza de Ruido, Particionamiento y Segmentación Panóptica \par}
+    {\Large \bfseries Automatic Detection of Illegal Mining in the Colombian Amazon from FLIR Videos: Noise Cleaning, Leakage-Free Partitioning and Panoptic Segmentation \par}
 
     \vspace{2.2cm}
 
     {\large \textbf{Laura Martínez-Galindo \\ Manuela Galarza \\ Jorge Eduardo Solórzano Díaz} \par}
     \vspace{0.4cm}
-    {\normalsize Asesor: Juan Pablo Reyes Gómez, PhD \par}
+    {\normalsize Advisor: Juan Pablo Reyes Gómez, PhD \\ Co-advisor: Mario Linares-Vásquez, PhD \par}
 
     \vfill
 
-    {\normalsize Proyecto de Grado \par}
+    {\normalsize Undergraduate Thesis \par}
     \vspace{0.25cm}
-    {\normalsize Departamento de Ingeniería de Sistemas y Computación \par}
-    {\normalsize Facultad de Ingeniería, Universidad de los Andes \par}
+    {\normalsize Department of Systems and Computing Engineering \par}
+    {\normalsize School of Engineering, Universidad de los Andes \par}
     {\normalsize Bogotá D.C., Colombia \par}
     \vspace{0.35cm}
     {\normalsize \today \par}
@@ -54,22 +54,23 @@
 \tableofcontents
 \newpage
 
-% Cada sección vive en su propio archivo para que los tres podamos editar sin conflictos:
-%   05_limpieza.tex   -> Laura
-%   06_particion.tex  -> Jorge
-%   07_panoptica.tex  -> Manuela
-\input{secciones/00_resumen}
-\input{secciones/01_introduccion}
-\input{secciones/02_estado_arte}
-\input{secciones/03_objetivos}
-\input{secciones/04_metodologia}
-\input{secciones/05_limpieza}
-\input{secciones/06_particion}
-\input{secciones/07_panoptica}
-\input{secciones/08_integracion}
-\input{secciones/09_conclusiones}
-\input{secciones/10_uso_ia}
+% Structure follows the ISIS undergraduate thesis guide (estructurapgisis.doc).
+% Each component lives in its own folder so the three authors can edit without conflicts:
+%   secciones/cleaning/      -> Laura Martínez-Galindo
+%   secciones/partitioning/  -> Jorge Solórzano
+%   secciones/panoptic/      -> Manuela Galarza
+\input{secciones/00_abstract}
+\input{secciones/01_introduction}
+\input{secciones/02_general_description}
+\input{secciones/03_design_specifications}
+\input{secciones/04_design_development}
+\input{secciones/05_implementation}
+\input{secciones/06_validation}
+\input{secciones/07_conclusions}
 
 \printbibliography
+
+\appendix
+\input{secciones/appendix_ai_use}
 
 \end{document}
