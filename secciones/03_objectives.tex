@@ -13,14 +13,16 @@ The specific objectives are grouped by component. For HUD and noise cleaning:
 \end{enumerate}
 \pendiente{the approved proposal had a fourth cleaning objective (dense video captioning with a vision-language model). State whether it was descoped with the advisor or report it.}
 
-For leakage-free partitioning:
+For clustering and dataset splitting:
+\label{jorge:objectives:start}
 \begin{enumerate}[resume]
-    \item Characterise the spatio-temporal correlation between frames with visual representations from pretrained models (DINOv2 and CLIP) and similarity or distance measures (cosine similarity and Bhattacharyya distance).
-    \item Compare clustering strategies on those representations, using dimensionality reduction and density-based algorithms.
-    \item Implement a partitioning strategy that assigns each scene or cluster as a whole to a single split, with adequate class coverage.
-    \item Validate the scheme against the previous split and a random split, measuring the similarity between splits and comparing detector performance with Precision, Recall, mAP@50 and mAP@50--95.
-    \item Assemble the cleaning, partitioning and panoptic segmentation components into a functional and reproducible pipeline.
+    \item Characterise the spatiotemporal correlation among frames extracted from FLIR videos using visual representations obtained from pretrained models, such as DINOv2 and CLIP, and measures of similarity or distance, including cosine similarity and Bhattacharyya distance.
+    \item Compare clustering strategies on visual representations of the frames using dimensionality reduction techniques and density-based algorithms.
+    \item Implement a clustering and dataset splitting strategy that builds training, validation and test sets by assigning each scene or cluster in its entirety to a single split. The strategy must avoid distributing highly correlated frames across subsets and seek to preserve adequate coverage of the object detection classes.
+    \item Validate the proposed splitting scheme against the previous split and a random split as baselines. Quantify the similarity between training, validation and test sets using cosine similarity between their visual representations, and compare detector performance using Precision, Recall, mAP@50 and mAP@50--95. Determine whether the proposed scheme reduces the presence of highly similar samples across splits and analyse how that reduction affects evaluation.
+    \item Assemble the noise cleaning, dataset splitting and panoptic segmentation components into a functional, reproducible pipeline for processing FLIR videos and detecting objects, defining the data flow and interfaces between stages.
 \end{enumerate}
+\label{jorge:objectives:end}
 
 For panoptic segmentation:
 \begin{enumerate}[resume]

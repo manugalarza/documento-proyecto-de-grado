@@ -1,24 +1,75 @@
-% Component: leakage-free partitioning. Author: Jorge Solórzano
-\subsection{Leakage-free partitioning}
+% Component: dataset splitting. Author: Jorge Eduardo Solórzano Díaz.
+\subsection{Evaluation of dataset splitting}
 \label{sec:partitioning_results}
-The split used in the detection experiments of this document has 93 groups of correlated frames, each one assigned to a single split, with 777 images for training, 172 for validation and 167 for test. The 1,170 relations registered between images were checked, and none of them crosses from one split to another. \Fref{tab:split} shows the composition of each split by video and by class. Training keeps about two thirds of the boxes of every class, and the five classes appear in the three splits.
+\label{jorge:results:start}
+We verified cardinality, indices, content identity, group integrity, coverage, and balance targets. Residual similarity uses distinct-content pairs and encoder-specific quantiles. For historical memberships, a pair crosses if any combination of memberships falls on opposite sides. Exact crossings are counted separately. Detector evidence distinguishes historical aggregates, terminal native validation, and checkpoint evaluation on a fixed test set.
+
+\subsubsection{A. Original splits across 1,657 occurrences}
+We verified 66 assignments: one historical, five content-level random, and 60 group-based (12 candidates across five seeds). All 65 new assignments had zero exact crossings, and all group-based assignments preserved clusters. Of the 60 MILPs, 35 achieved optimality within tolerance and 25 had verified feasible incumbents. The largest gap was 0.58545. Seed-0 C10 retained 1,178/107/372 occurrences and 1,029/95/335 contents across training, validation, and test. The original C10 and historical test sets each contain 372 occurrences, with 66 occurrences in common.
+
+Among eligible candidates, the worst crossing fractions of extreme pairs were 0.00564 (DINOv2) and 0.01222 (CLIP) for C10, versus 0.00658 and 0.01598 for C12. C01 improved worst-case class balance (0.040 versus 1.137 percentage points for C10) with more extreme crossings. At seed 0, of 1,064 extreme pairs per representation, 328/277 crossed in the historical split, 483/461 in the random split, and 6/7 in C10 (DINOv2/CLIP). Five-seed means were 478.0/466.8 for random and 4.6/8.2 for C10. Figure~\ref{fig:jorge-residual}(a) uses the original population and the selection criterion. Nominal proximity shows uneven improvement and does not establish temporal independence.
+
+\subsubsection{B. Complementary experiment with 75 native YOLO11m runs}
+The matrix crossed historical and expanded populations with S1, S2, and S3. S1 randomly assigns exact contents, S2 balances them by MILP, and S3 adds 22 candidate pairs from pHash and imported review to the expanded population. Those pairs do not certify physical sequences. Each cell combines five split and three detector seeds. Historical S2 and S3 share 15 runs. The archive contains 75 native runs and 90 aliases. Table~\ref{tab:jorge-b} measures validation sensitivity in populations and groups distinct from the C10 protocol. The descriptive standard deviation of mAP@50 across models per arm ranges from 0.0400 to 0.0804; these are not common-test confidence intervals.
 
 \begin{table}[H]
-\centering
-\small
-\caption{Composition of the leakage-free split used in this document: groups, images per video and boxes per class.}
-\label{tab:split}
-\begin{tabular}{lrrrrrrrrr}
+\centering\small
+\caption{Mean native validation metrics at epoch 50 in complementary experiment B.}
+\label{tab:jorge-b}
+\begin{tabular}{llrrrrr}
 \toprule
-\textbf{Split} & \textbf{Groups} & \textbf{V1} & \textbf{V2} & \textbf{V3} & \textbf{Building} & \textbf{Road} & \textbf{Vehicle} & \textbf{Machinery} & \textbf{River} \\
+Population & Policy & P & R & mAP@50 & mAP@50--95 & Runs \\
 \midrule
-Train & 50 & 108 & 589 & 80 & 2,443 & 995 & 387 & 165 & 133 \\
-Validation & 17 & 3 & 135 & 34 & 718 & 211 & 63 & 35 & 28 \\
-Test & 26 & 3 & 115 & 49 & 536 & 225 & 79 & 41 & 29 \\
+Historical & S1 & 0.5859 & 0.6262 & 0.6054 & 0.2898 & 15 \\
+Historical & S2 = S3 & 0.5782 & 0.6055 & 0.5847 & 0.2979 & 15 \\
+Expanded & S1 & 0.5850 & 0.5609 & 0.5554 & 0.2680 & 15 \\
+Expanded & S2 & 0.5651 & 0.5357 & 0.5243 & 0.2355 & 15 \\
+Expanded & S3 & 0.6217 & 0.4836 & 0.5019 & 0.2224 & 15 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The comparison between three schemes, the previous split~\cite{acosta2025eyes}, a reproducible random split and the cluster-based split, uses the similarity between splits and the performance of the detector (Precision, Recall, mAP@50 and mAP@50--95), with comparable architecture, preprocessing and training. The metrics of the detector are read together with the similarity measures, because a change in performance alone is not evidence of less leakage.
+\subsubsection{C. Minimal fixed-test development comparison}
+Among 385 development contents we compared 73,920 distinct pairs. Of the 74 extreme pairs per encoder, training--validation crossings were 57/41 for historical, 16/12 for random, and 0/0 for C10 (DINOv2/CLIP). Zero crossings refers to the evaluated threshold. Maximum cross-split similarities under C10 were still 0.963 and 0.982. For the intensity diagnostic, median Bhattacharyya distance across training and validation was 0.0632 (historical), 0.0842 (random), and 0.0878 (C10). Historical cross-split and within-split strata can overlap because copies have multiple memberships.
 
-\pendiente{Jorge: results of the comparison between the three schemes.}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/jorge/dependencia_visual.png}
+\caption{Crossings among the top 0.1\% most similar pairs per representation. Panel (a) uses the original population at seed 0. Panel (b) uses fixed-test development. Denominators and vertical scales differ.}
+\label{fig:jorge-residual}
+\end{figure}
+
+The three YOLO11m runs used common initialisation, seed 42, 50 epochs, and 367/49 training/validation occurrences per policy. We checked the terminal row of each native history. Ultralytics 8.3.203 defines these Precision and Recall values at the maximum of the smoothed mean F1 curve~\cite{ultralyticsmetrics}. Historical validation lacks Vehicles and SDZI, so its native P/R and mAP reflect the available support. Table~\ref{tab:jorge-f06} uses different validation memberships. Training maxima and \texttt{best.pt} validation are secondary records.
+
+\input{tables/jorge_f06}
+
+\subsubsection{D. Six OE4 arms on the common test set}
+Protocol \texttt{oe4\_closeout\_v2} evaluates three policies and two augmentation treatments across 372 occurrences and 983 objects using \texttt{last.pt} from epoch 50. AUG\_ON reuses the three base runs. Verified arguments record HSV $(0.015,0.7,0.4)$, translation 0.1, scale 0.5, horizontal flip 0.5, and mosaic 1 with mosaic disabled in the final 10 epochs. AUG\_OFF disables the transformations listed by the runner, including HSV, scaling, translation, flips, mosaic, and mixing. The contract holds model, per-policy population, optimisation, initialisation, seed, and epoch count fixed. The native AUG\_OFF arguments and full freeze remain to be verified. All six evaluation receipts bind the same test. Per-class files listed in these receipts remain to be retrieved. The three AUG\_ON training receipts and the audited Hypatia checkpoints have matching hashes.
+
+Final evaluation uses 640-pixel inputs, without inference augmentation, with confidence floor 0.001 for AP, per-class NMS at IoU 0.7, and at most 300 detections. Test Precision $P=TP/(TP+FP)$ and Recall $R=TP/(TP+FN)$ use confidence $\geq 0.25$ and matching IoU 0.50, then average across classes. AP integrates the precision--recall curve at 101 points. mAP@50 averages AP at IoU 0.50; mAP@50--95 also averages across IoUs from 0.50 through 0.95. The fixed macro uses Vehicles, Buildings, Roads, Rivers, and ID 4 with its original SDZI label. The shared macro filters labels and predictions to Vehicles and Buildings after common NMS. Cleaning's heavy machinery and panoptic \textit{stuff}/\textit{things} require explicit taxonomy mappings. Evaluation IDs were preserved.
+
+\input{tables/jorge_oe4_test}
+
+Table~\ref{tab:jorge-oe4} shows higher values for all four metrics under AUG\_ON for each policy and macro. With augmentation on five classes, historical yields the highest mAP@50 (16.32\%), and C10 the highest recall (16.47\%). C10 is 0.95 percentage points below historical in mAP@50 and 0.97 points above in recall. For Vehicles and Buildings, random yields the highest augmented recall (23.61\%), while historical has the highest mAP@50 (24.82\%). The common test comes from the historical test, for which the original audit found 141 exact copies in original training. Training in the minimal historical comparison used the admitted development pool with protected content excluded. The two macros have distinct class sets. The observed trade-offs use one detector seed and one internal population with source dependence and different policy-specific support. Confidence intervals for these six arms are unavailable. The augmentation association is descriptive and cannot establish causal policy effects or temporal generalisation.
+
+\subsubsection{Denoised dataset split}
+The November 22 delivery contains a separate candidate with 1,116 annotated images, its own representations, and 93 groups. Table~\ref{tab:split} matches the archived memberships. No crossings were observed among the 1,170 recorded relationships. Primal feasibility was verified; optimality remains unestablished and the candidate is pending formal freeze.
+
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Verified composition of the Denoised candidate. V1--V3 count images by video; the last five columns count boxes.}
+\label{tab:split}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Split & Groups & Images & V1 & V2 & V3 & Building & Road & Vehicle & Machinery & River \\
+\midrule
+Training & 50 & 777 & 108 & 589 & 80 & 2,443 & 995 & 387 & 165 & 133 \\
+Validation & 17 & 172 & 3 & 135 & 34 & 718 & 211 & 63 & 35 & 28 \\
+Test & 26 & 167 & 3 & 115 & 49 & 536 & 225 & 79 & 41 & 29 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The 6,088 boxes belong to the cleaning population. Laura reports a 167-image test, and its exact correspondence with these memberships awaits run-level receipts. This candidate is separate from the OE4 common test. The HUD-removed delivery had incomplete annotation coverage and was not admitted for YOLO training as delivered.
+\label{jorge:results:end}

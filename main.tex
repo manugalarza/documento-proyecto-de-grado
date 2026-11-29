@@ -1,54 +1,44 @@
 \documentclass[12pt,letterpaper]{article}
 
 \input{preamble}
-\usepackage[english]{babel}
+\IfFileExists{english.ldf}{\usepackage[english]{babel}}{}
 \usepackage{csquotes}
+\usepackage{xurl}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{newtxtext,newtxmath}
 \usepackage{setspace}
 \setstretch{1.15}
-\usepackage{pgfgantt}
 \usepackage{float}
 \usepackage{graphicx}
 \usepackage{enumitem}
 \setlist{leftmargin=1.4em,itemsep=2pt,topsep=4pt}
-\setlength{\emergencystretch}{2em}
+\setlength{\emergencystretch}{3em}
 \usetikzlibrary{arrows.meta,positioning}
 \usepackage{caption}
 \captionsetup{font=small,labelfont=bf}
+\hypersetup{hidelinks}
 
 
 % Visible marker for open items. Search for "\pendiente" to list everything still missing.
 \newcommand{\pendiente}[1]{\textcolor{red}{[Pending: #1]}}
 
+% Keep upstream captions and cross-references while withholding restricted imagery.
+\newcommand{\markRestrictedIllustration}[1]{\csdef{restrictedIllustration/#1}{}}
+\forcsvlist{\markRestrictedIllustration}{figures/cleaning/hud_mask_steps.jpg,figures/cleaning/hud_before_after.jpg,figures/cleaning/inspection_A.jpg,figures/cleaning/inspection_B.jpg,figures/cleaning/inspection_C.jpg,figures/cleaning/yolo_examples.jpg,figures/cleaning/metric_grain.png,figures/cleaning/metric_edges.png,figures/cleaning/metric_colour.png}
+\let\includeApprovedGraphics\includegraphics
+\RenewDocumentCommand{\includegraphics}{s O{} m}{%
+  \ifcsdef{restrictedIllustration/#3}{%
+    \fbox{\parbox[c][1.15cm][c]{.27\linewidth}{\centering\small Image withheld pending disclosure authorisation}}%
+  }{%
+    \IfBooleanTF{#1}{\includeApprovedGraphics*[#2]{#3}}{\includeApprovedGraphics[#2]{#3}}%
+  }%
+}
+
 \begin{document}
 
-\begin{titlepage}
-    \centering
-    \vspace*{0.2cm}
-    \includegraphics[width=6cm]{figures/logo-uniandes.png}
-
-    \vspace{1.6cm}
-
-    {\Large \bfseries Automatic Detection of Illegal Mining in the Colombian Amazon from FLIR Videos: Noise Cleaning, Leakage-Free Partitioning and Panoptic Segmentation \par}
-
-    \vspace{2.2cm}
-
-    {\large \textbf{Laura Martinez-Galindo \\ Manuela Galarza \\ Jorge Eduardo Solórzano Díaz} \par}
-    \vspace{0.4cm}
-    {\normalsize Advisor: Juan Pablo Reyes Gómez, PhD \\ Co-advisor: Mario Linares-Vásquez, PhD \par}
-
-    \vfill
-
-    {\normalsize Undergraduate Thesis \par}
-    \vspace{0.25cm}
-    {\normalsize Department of Systems and Computing Engineering \par}
-    {\normalsize School of Engineering, Universidad de los Andes \par}
-    {\normalsize Bogotá D.C., Colombia \par}
-    \vspace{0.35cm}
-    {\normalsize \today \par}
-    \vspace*{0.5cm}
-\end{titlepage}
+\hypersetup{pageanchor=false}
+\input{secciones/00_portada}
+\hypersetup{pageanchor=true}
 
 \tableofcontents
 \newpage

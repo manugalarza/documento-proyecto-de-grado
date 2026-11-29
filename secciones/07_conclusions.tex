@@ -6,11 +6,15 @@ In the cleaning component, the HUD could be removed almost completely. Heuristic
 
 NIQE and BRISQUE, however, do not fit this kind of image. They read the sensor grain as natural detail, so they get worse precisely when the grain is removed, and the 8\% target was met only for BRISQUE in regime B. The grain, the edges preserved and the colour change, checked visually, were better guides for the selection. Finally, cleaning kept the detection: recall moved 2.0 and 1.4 points with respect to the version without HUD, within the target of $\pm 5$ points, and the small objects, vehicles and heavy machinery, gained the most from the original to the cleaned version.
 
-\pendiente{Jorge: discussion of the partitioning component.}
+\input{secciones/partitioning/discussion}
 
 \pendiente{Manuela: discussion of the panoptic segmentation component.}
 
 \subsection{Future work}
 For the cleaning component, the next step is to train the detector on frames that are denoised but keep the HUD, in order to separate the effect of each step; since inpainting is the most expensive step, this would show whether denoising alone already helps. It is also necessary to add videos of the same regimes, to separate the effect of the regime from the effect of the video, and to repeat the detection experiments with several seeds and bootstrap intervals, so that differences of one or two points can be judged. Additionally, the hyperparameters of the selected denoisers can be tuned, the models that NIQE and BRISQUE favour can be tested in detection, and the detection of small objects can be improved, for example with tiled inference.
 
-\pendiente{future work of the partitioning and panoptic components.}
+\label{jorge:future:start}
+For dataset splitting, verify correspondences across variants, construct provenance-backed video or scene groups to assess generalisation, and recover the freeze, per-class artefacts and AUG\_OFF provenance. Uncertainty estimation requires resampling that respects dependence. End-to-end evaluation and disclosure review remain group tasks.
+\label{jorge:future:end}
+
+\pendiente{future work of the panoptic component.}
