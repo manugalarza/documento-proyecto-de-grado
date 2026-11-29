@@ -15,7 +15,7 @@
 \setlength{\emergencystretch}{2em}
 \usetikzlibrary{arrows.meta,positioning}
 \usepackage{caption}
-\captionsetup{font=small,labelfont=bf}
+\captionsetup{font={small,it},labelfont={small,it,bf},labelsep=period,justification=raggedright,singlelinecheck=false}
 
 
 % Visible marker for open items. Search for "\pendiente" to list everything still missing.
@@ -54,7 +54,7 @@
 \newpage
 
 % Structure: the one most used in the Uniandes theses of the Ejemplos folder
-% (Introduction, State of the Art, Objectives, Methodology, Design and Implementation, Results, Conclusions).
+% (Introduction, State of the Art, Objectives, Methodology, Design and Implementation, Results, Discussion, Conclusions).
 % Each component lives in its own folder so the three authors can edit without conflicts:
 %   secciones/cleaning/      -> Laura Martinez-Galindo
 %   secciones/partitioning/  -> Jorge Solórzano
@@ -66,7 +66,8 @@
 \input{secciones/04_methodology}
 \input{secciones/05_design_implementation}
 \input{secciones/06_results}
-\input{secciones/07_conclusions}
+\input{secciones/07_discussion}
+\input{secciones/08_conclusions}
 
 \printbibliography
 

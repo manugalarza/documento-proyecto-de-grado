@@ -2,19 +2,40 @@
 \label{sec:methodology}
 
 \subsection{Process model}
-The project follows CRISP-ML(Q), an iterative process model for machine learning projects that adds quality assurance to each phase of the life cycle~\cite{studer2021crispml}. The three components go through the phases of business and data understanding, data preparation, modelling and evaluation, and deployment is limited to leaving the pipeline executable on the Hypatia cluster of Universidad de los Andes. The process was iterative in practice. For example, in the cleaning stage the best denoising model changed from one video to another, so the work went back to data understanding to characterise the noise by operating regime of the sensor before choosing the models (\fref{sec:cleaning_design}).
+The project follows CRISP-ML(Q), the cross-industry standard process for machine learning with quality assurance~\cite{studer2021crispml}. It extends the classic CRISP-DM model with the specific needs of machine learning, and it asks that each phase states its risks and the checks that control them. The model has six phases, which are not executed only once: the results of one phase often send the work back to an earlier one. \Fref{tab:crisp} shows how each phase was applied in the cleaning component; the partitioning and panoptic components follow the same phases with their own activities.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Phases of CRISP-ML(Q) and how they were applied in the cleaning component.}
+\label{tab:crisp}
+\begin{tabular}{p{0.27\textwidth}p{0.65\textwidth}}
+\toprule
+\textbf{Phase} & \textbf{Activities in the cleaning component} \\
+\midrule
+Business and data understanding & Define with the FAC what the cleaning must preserve (small objects) and how success is measured; inspect the videos; read the operating regime of the sensor; characterise the HUD and the noise of each regime. \\
+Data engineering & Match each annotated image with its exact video frame; extract the frames; build the HUD mask; build the three versions of the dataset (original, no-HUD and denoised). \\
+Model engineering & Fill the HUD with video inpainting; train 47 self-supervised denoising methods per regime; retrain the three finalists of each regime. \\
+Model evaluation & Measure the HUD removed; measure grain, edges, colour, NIQE and BRISQUE; inspect the outputs visually; measure the effect on the detector with confidence intervals. \\
+Deployment & Leave the pipeline as versioned scripts and Slurm jobs that run on Hypatia for a new video. \\
+Monitoring and maintenance & Mark any unknown regime found in a new video, so that it can be characterised before cleaning it. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The process was iterative in practice. In the first denoising experiments, the best model changed from one video to another, so the work went back to data understanding to characterise the noise of each regime, and only then returned to model engineering (\fref{sec:cleaning_design}).
 
 \subsection{Data}
 The project uses only secondary data: three aerial videos provided by the FAC (\fref{tab:videos}) and the annotated frames of previous work~\cite{acosta2025eyes}. The videos are standard digital files (H.264, 8 bits, RGB), so they carry no radiometric values and their noise includes compression artefacts. Video 3 arrived as eight identical copies of the same clip, and only the first one is used.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \caption{Working videos.}
 \label{tab:videos}
 \begin{tabular}{lcccc}
 \toprule
-\textbf{Video} & \textbf{Resolution} & \textbf{fps} & \textbf{Frames} & \textbf{Duration} \\
+\textbf{Video} & \textbf{Resolution} & \textbf{Frame rate (fps)} & \textbf{Frames} & \textbf{Duration (min:s)} \\
 \midrule
 Video 1 & 1920$\times$1080 & 30 & 19,800 & 11:00 \\
 Video 2 & 1280$\times$720 & 29.97 & 83,011 & 46:10 \\
@@ -25,9 +46,9 @@ Video 3 & 1280$\times$720 & 30 & 23,315 & 12:57 \\
 
 The annotated images came from three earlier sets, as resized JPEG files, some of them enhanced and none with a frame number. To clean them with temporal information and at the original quality, each image had to be matched with the exact frame it came from. First, each image, downscaled and without the HUD area, is compared with an index of thumbnails of the three videos; then the search is refined in a window of frames around the best candidate; and finally the match is verified. When the image is almost identical to the frame, the verification is pixel by pixel (PSNR), and when it was recompressed or enhanced, it uses the high-frequency texture, which does not change with contrast. In this way, all 1,116 images were matched with their frame: 359 verified pixel by pixel, 756 by texture and 1 ambiguous, because its scene is almost still. Another 712 images belong to a different flight that is not part of the three videos and were excluded, and 22 duplicates were merged.
 
-The final set has 6,088 boxes in five classes (\fref{tab:classes}). Video 2 dominates it, with 839 images and 87\% of the boxes, while video 1 has no vehicles and video 2 has no heavy machinery. \Fref{fig:dataset_origin} shows the part of each video the images come from.
+The final set has 6,088 boxes in five classes (\fref{tab:classes}). Video 2 dominates it, with 839 images and 87\% of the boxes, while video 1 has no vehicles and video 2 has no heavy machinery. From this set, the cleaning stage builds three versions with the same file names and labels: \textit{original}, with the exact frame of the video; \textit{no-HUD}, with the HUD removed; and \textit{denoised}, with the HUD removed and the noise reduced. \Fref{fig:dataset_origin} shows the part of each video the images come from.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \small
 \caption{Annotated boxes per class and video in the final set (1,116 images). The heavy machinery class was called SDZI in the original annotations; only the name changed.}
@@ -47,7 +68,7 @@ Total & 428 & 5,294 & 366 & 6,088 \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/cleaning/dataset_origin.png}
 \caption{Minute of each video from which each image of the final set comes.}
@@ -55,41 +76,68 @@ Total & 428 & 5,294 & 366 & 6,088 \\
 \end{figure}
 
 \subsection{Pipeline}
-The three stages agree on a simple contract: the three versions of the dataset (original, without HUD, and without HUD and cleaned) have the same file names and the same labels, so any split applies to the three versions by matching names. \Fref{fig:pipeline} summarises the flow. Cleaning receives the raw videos and delivers the three versions; partitioning groups correlated frames and assigns each group to a split; and panoptic segmentation is trained and evaluated on those splits. Since every stage writes its outputs with the same names, each one can be replaced or repeated without changing the others.
+The three stages agree on a simple contract: the three versions of the dataset have the same file names and the same labels, so any split applies to the three versions by matching names. \Fref{fig:pipeline} summarises the flow. Cleaning receives the raw videos and delivers the three versions; partitioning groups correlated frames and assigns each group to a split; and panoptic segmentation is trained and evaluated on those splits. Since every stage writes its outputs with the same names, each one can be replaced or repeated without changing the others.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\begin{tikzpicture}[node distance=0.5cm, box/.style={draw=black!60, fill=#1, rounded corners=3pt, align=center, font=\small, minimum height=1.1cm, text width=2.6cm}, >={Stealth[length=2.2mm]}]
+\begin{tikzpicture}[node distance=1.9cm, box/.style={draw=black!60, fill=#1, rounded corners=3pt, align=center, font=\small, minimum height=1.2cm, text width=2.5cm}, >={Stealth[length=2.2mm]}]
 \node[box=gray!10] (v) {FLIR videos and\\annotated frames};
 \node[box=teal!15, right=of v] (c) {\textbf{Cleaning}\\HUD and noise};
 \node[box=orange!15, right=of c] (p) {\textbf{Partitioning}\\leakage-free split};
 \node[box=blue!12, right=of p] (s) {\textbf{Panoptic}\\segmentation};
-\draw[->] (v) -- (c); \draw[->] (c) -- node[above, font=\scriptsize, align=center] {3 versions} (p); \draw[->] (p) -- node[above, font=\scriptsize] {splits} (s);
+\draw[->] (v) -- (c);
+\draw[->] (c) -- node[above, font=\scriptsize, align=center] {3 dataset\\versions} (p);
+\draw[->] (p) -- node[above, font=\scriptsize, align=center] {train, val.\\and test} (s);
 \end{tikzpicture}
 \caption{Pipeline of the project. Each stage writes its outputs with the same file names, so the next stage can use them directly.}
 \label{fig:pipeline}
 \end{figure}
 
-\subsection{Evaluation criteria}
-Each component has acceptance levels that come from the approved proposals (\fref{tab:acceptance}). Cleaning is judged by the share of HUD removed, by the no-reference image quality and by its effect on detection; partitioning by the absence of shared groups between splits; and panoptic segmentation by the recall of SDZI. All the experiments must also be reproducible from versioned code, configuration and metrics.
+\subsection{Evaluation metrics}
+\label{sec:metrics}
+There is no clean version of the videos, so the noise is measured with no-reference metrics. All of them are computed on the grey-level image $I$ (0 to 255), outside the HUD pixels $H$. When a metric needs the edges of the scene, they are taken as the set $E$ of the 10\% of pixels with the largest gradient magnitude in a smoothed version of the input (median filter of $5\times5$ and Gaussian filter with $\sigma = 1.5$), so that the grain itself is not counted as an edge.
 
-\begin{table}[H]
+\paragraph{Noise level $\sigma$.} Immerkær's estimator~\cite{immerkaer1996fast} convolves the image with a kernel $N$ that cancels any locally planar signal, so in flat areas only the noise remains:
+\begin{equation}
+\sigma = \sqrt{\frac{\pi}{2}}\,\frac{1}{6\,|\Omega|}\sum_{x \in \Omega} \left| (I * N)(x) \right|, \qquad
+N = \begin{bmatrix} 1 & -2 & 1 \\ -2 & 4 & -2 \\ 1 & -2 & 1 \end{bmatrix},
+\end{equation}
+where $\Omega$ is the set of pixels outside $E$ and $H$. $\sigma$ is the standard deviation of a Gaussian noise that explains those residuals, in grey levels. Because the kernel covers $3\times3$ pixels, it mainly sees noise that changes from one pixel to the next.
+
+\paragraph{Grain.} The visible grain of these videos is formed by clumps of 2 to 4 pixels, which $\sigma$ does not capture. The grain is the standard deviation of the fine detail of the image, outside the edges and the HUD:
+\begin{equation}
+G = \operatorname{std}_{x \in \Omega} \left[ I(x) - (g_{2} * I)(x) \right],
+\end{equation}
+where $g_2$ is a Gaussian filter with $\sigma = 2$. Lower is better. Since it also includes some real texture, it is used to compare methods on the same images and not as an absolute noise level. \Fref{fig:grain} illustrates it on a crop of regime A.
+
+\begin{figure}[!htbp]
 \centering
-\small
-\caption{Acceptance levels by component.}
-\label{tab:acceptance}
-\begin{tabular}{p{0.16\textwidth}p{0.46\textwidth}p{0.28\textwidth}}
-\toprule
-\textbf{Component} & \textbf{Measure} & \textbf{Acceptance level} \\
-\midrule
-Cleaning & HUD pixels removed per image & $\geq 80\%$ \\
-Cleaning & NIQE and BRISQUE against the unprocessed video & improvement $\geq 8\%$ \\
-Cleaning & Recall of the detector, cleaned against not cleaned & within $\pm 5\%$ \\
-Partitioning & Groups shared between splits & none \\
-Panoptic & Recall of SDZI, comparable with the baseline & $\geq 0.6$ \\
-\bottomrule
-\end{tabular}
-\end{table}
+\includegraphics[width=0.66\textwidth]{figures/cleaning/metric_grain.png}
+\caption{The grain is the image minus its smoothed version: what remains is the fine detail, mostly clumps of noise.}
+\label{fig:grain}
+\end{figure}
 
-\subsection{Ethics and computing environment}
-The videos are secondary data from a military source, and their handling follows the data protocol approved by the Ethics Committee. Videos, frames and any artefact that allows their reconstruction are confidential and stay out of public repositories. For this reason, this document only shows authorised visual examples, the HUD text that identifies the flight or the sensor is pixelated, and the operating regimes of the sensor are named with letters. All experiments ran on the Hypatia cluster through the Slurm job manager, with a limited GPU budget per job, which also limited the number of training steps and of methods that could be compared.
+\paragraph{Edges preserved.} A method that only blurs also lowers the grain, so the selection also measures how much edge strength the output $\hat{I}$ keeps:
+\begin{equation}
+R = \frac{\operatorname{median}_{x \in E \setminus H} \left| \nabla S(\hat{I})(x) \right|}{\operatorname{median}_{x \in E \setminus H} \left| \nabla S(I)(x) \right|},
+\end{equation}
+where $S$ is the same smoothing used to find the edges and $\nabla$ is the Sobel gradient. $R \approx 1$ means that the edges are kept, and the criterion asks for $R \geq 0.8$ in at least 75\% of the images, that is, a 25th percentile of at least 0.8.
+
+\paragraph{Colour change $\Delta E$.} It is the mean CIE76 distance between the input and the output in the CIELAB space, after smoothing both with a Gaussian filter of $\sigma = 4$, so that it measures changes of tone and not the removed noise:
+\begin{equation}
+\Delta E = \frac{1}{|\bar{H}|}\sum_{x \notin H} \left\| \operatorname{Lab}(g_4 * I)(x) - \operatorname{Lab}(g_4 * \hat{I})(x) \right\|_2 .
+\end{equation}
+A median below 2.5 is required; a difference of about 2.3 is the smallest one that an observer notices.
+
+\paragraph{NIQE and BRISQUE.} NIQE~\cite{mittal2013making} fits a multivariate Gaussian model to local statistics of the image and measures its distance to a model learned from sharp natural photographs. BRISQUE~\cite{mittal2012noreference} computes similar statistics and maps them to a quality score with a regressor trained on images rated by people. For both, lower means more natural, and the change is reported as $(Q_{\text{input}} - Q_{\text{output}})/Q_{\text{input}}$, so that a positive value is an improvement.
+
+\paragraph{HUD removed.} For each annotated image, the HUD detector of the mask (\fref{sec:cleaning_design}) is applied to the frame before and after inpainting, and the share of HUD pixels that disappear is $100\,(1 - |H_{\text{after}}|/|H_{\text{before}}|)$.
+
+\paragraph{Detection.} A prediction is a true positive (TP) when its class is right and its intersection over union (IoU) with an annotated box of that class is at least 0.5; otherwise it is a false positive (FP), and an annotated box without a match is a false negative (FN). Precision is $\text{TP}/(\text{TP}+\text{FP})$, the share of detections that are right, and recall is $\text{TP}/(\text{TP}+\text{FN})$, the share of objects that are found. The average precision (AP) is the area under the precision-recall curve when the confidence threshold varies; mAP@50 is the mean AP over the classes with IoU 0.5, and mAP@50-95 averages it over IoU thresholds from 0.5 to 0.95, so it also rewards a precise location. Precision and recall are reported at the confidence threshold that maximises the mean F1 score, as YOLO does, and the value for all classes is the mean over the five classes.
+
+\paragraph{Confidence intervals.} The test set has 167 images and each configuration was trained once, so part of a difference between versions may come only from which images are in the test set. To measure this, the test images are resampled with replacement 1,000 times, the metrics are computed again on each resample from the saved predictions, and the 2.5 and 97.5 percentiles give a 95\% interval. To compare two versions, the same resamples are used for both, and the difference is considered real when its interval does not contain zero.
+
+\subsection{Computing environment and ethics}
+All the experiments ran on Hypatia, the high-performance computing cluster of Universidad de los Andes. Hypatia has 10 Intel CPU nodes, 6 AMD CPU nodes and 3 GPU nodes that share a high-performance storage system, and it offers more than 290 software modules. The work is sent as jobs to the Slurm manager, which assigns the resources and runs them on the compute nodes; nothing is computed on the login node. Each user can keep two GPU jobs running at the same time. In this project, each denoising job used one GPU, 32 GB of RAM and 3 to 6 hours, the inpainting of a video took between 3.7 and 15.3 hours, and each detection experiment used two GPUs, 16 CPU cores and 64 GB of RAM, with a limit of 24 hours. This budget limited the number of training steps and of methods that could be compared. \pendiente{GPU model of the GPU nodes (\texttt{sinfo -o "\%N \%G"}).}
+
+The videos are secondary data from a military source, and their handling follows the data protocol approved by the Ethics Committee. Videos, frames and any artefact that allows their reconstruction are confidential and stay out of public repositories. For this reason, this document only shows authorised visual examples, the HUD text that identifies the flight or the sensor is pixelated, and the operating regimes of the sensor are named with letters.
