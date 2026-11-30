@@ -330,7 +330,7 @@ River & +3.5 [$-$10.8, +24.6] & \textbf{$-$24.1 [$-$45.2, $-$7.1]} & $-$10.3 [$-
 \label{fig:yolo_examples}
 \end{figure}
 
-Finally, \fref{tab:paper} compares the original version with the results published for these videos. The previous works report a recall between 0.64 and 0.68 and a mAP@50 between 0.72 and 0.74, while the original version of this work reaches a recall between 0.45 and 0.53 and a mAP@50 between 0.50 and 0.54. The same detector trained with the 1,657 images of the previous work and their historical split gives \pendiente{results of the replication with the historical split (job yolo\_historico)}.
+Finally, \fref{tab:paper} compares the original version with the results published for these videos. The previous works report a recall between 0.64 and 0.68 and a mAP@50 between 0.72 and 0.74, while the original version of this work reaches a recall between 0.45 and 0.53 and a mAP@50 between 0.50 and 0.54. The same detector trained with the 1,657 images of the previous work and their historical split gives a recall of 0.296 and a mAP@50 of 0.246 with heavy augmentation, and a recall of 0.513 and a mAP@50 of 0.476 with warm restart. With heavy augmentation, the training stopped at epoch 47 because the validation mAP did not improve for 20 epochs.
 
 \begin{table}[!htbp]
 \centering
@@ -347,8 +347,8 @@ Previous work (IET manuscript), warm restart, full pipeline & 175 & 0.829 & 0.66
 Previous work (IET manuscript), heavy aug., full pipeline & 175 & 0.817 & 0.678 & 0.737 \\
 Previous work (IET manuscript), heavy aug., no preprocessing or external augmentation & 175 & 0.845 & 0.641 & 0.744 \\
 \midrule
-This work, historical split, heavy aug. & 372 & \pendiente{} & \pendiente{} & \pendiente{} \\
-This work, historical split, warm restart & 372 & \pendiente{} & \pendiente{} & \pendiente{} \\
+This work, historical split, heavy aug. & 372 & 0.410 & 0.296 & 0.246 \\
+This work, historical split, warm restart & 372 & 0.603 & 0.513 & 0.476 \\
 This work, leakage-free split, original, heavy aug. & 167 & 0.503 & 0.530 & 0.500 \\
 This work, leakage-free split, original, warm restart & 167 & 0.700 & 0.449 & 0.536 \\
 \bottomrule
@@ -356,4 +356,4 @@ This work, leakage-free split, original, warm restart & 167 & 0.700 & 0.449 & 0.
 \end{table}
 
 \subsubsection{Limitations}
-These results have five limitations. First, each dominant regime covers most of one video, so with three videos the effect of the regime cannot be separated from the effect of the video. Second, the HUD measure counts how much HUD colour remains, but it does not prove that the fill is correct; where the HUD covered the ground during the whole window, ProPainter generates plausible content, and the visual inspection only partly controls this. Third, the Frame2Frame used here does not reproduce every detail of the original training scheme, and a run faithful to the paper has finished and is being evaluated. \pendiente{update regime B with the faithful Frame2Frame run if it changes the result.} Fourth, each method used the hyperparameters of its paper with the same training budget, without tuning per method, and the detector was trained once per configuration, so the intervals only capture the variation of the test set and not the variation between trainings. Finally, the inpainting takes hours per video, so the pipeline is a tool for analysis after the flight and does not run in real time.
+These results have five limitations. First, each dominant regime covers most of one video, so with three videos the effect of the regime cannot be separated from the effect of the video. Second, the HUD measure counts how much HUD colour remains, but it does not prove that the fill is correct; where the HUD covered the ground during the whole window, ProPainter generates plausible content, and the visual inspection only partly controls this. Third, the Frame2Frame used here is an adaptation and does not reproduce every detail of the original training scheme. Fourth, each method used the hyperparameters of its paper with the same training budget, without tuning per method, and the detector was trained once per configuration, so the intervals only capture the variation of the test set and not the variation between trainings. Finally, the inpainting takes hours per video, so the pipeline is a tool for analysis after the flight and does not run in real time.
