@@ -1,0 +1,11 @@
+% Jorge Eduardo Solórzano Díaz. Translation of the Rev03 conclusions and limits.
+\subsubsection{Group-based dataset splitting}
+\label{jorge:discussion:start}
+The characterisation (OE1) found exact copies in training for 53.27\% of historical validation images and 37.90\% of historical test images. Content-level representations prevented repeated copies from inflating similarity analysis. Bhattacharyya distance added a complementary intensity measure. Neither proximity measure establishes physical sequence identity.
+
+The clustering comparison (OE2) and split construction (OE3) produced a reproducible method based on indivisible groups. In fixed-test development, C10 reduced training--validation crossings among the 74 extreme pairs from 57 to zero for DINOv2 and from 41 to zero for CLIP. The MILP balances occurrence counts, classes, and empty annotations. Feasibility establishes an admissible assignment. Optimality and temporal independence require separate evidence.
+
+For OE4, the six configurations share the same internal test population. With augmentation, C10 increased five-class recall relative to the other policies and achieved lower mAP@50 than the historical policy. Changes in the composition and balance of development also affect this comparison, which cannot isolate leakage as the cause. The retrospective, transductive selection, single detector seed, and absence of linked confidence intervals limit the inference to descriptive results. The proposed group-based splitting strategy improves control and traceability of evaluation conditions by reducing specific forms of cross-split visual dependence. Complete temporal independence and universally superior detection performance remain unestablished.
+
+OE5 documented interfaces and established partial compatibility. The Denoised candidate applies the scheme to a separate population. Instance decoding, panoptic fusion, and complete end-to-end validation remain pending.
+\label{jorge:discussion:end}

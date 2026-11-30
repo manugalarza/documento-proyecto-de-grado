@@ -15,4 +15,8 @@ The third objective was met. Removing the HUD raised recall by 4.0 to 4.5 points
 \subsection{Future work}
 For the cleaning component, the next step is to train the detector on frames that are denoised but keep the HUD, in order to separate the effect of each step; since inpainting is the most expensive step, this would show whether denoising alone already helps. It is also necessary to add videos of the same regimes, to separate the effect of the regime from the effect of the video, and to repeat each detection experiment with several seeds, so that the intervals also include the variation between trainings. Additionally, the denoising could be applied with a lower strength on large textured classes, the hyperparameters of the selected models could be tuned, and the detection of small objects could be improved, for example with tiled inference.
 
-\pendiente{future work of the partitioning and panoptic components.}
+\label{jorge:future:start}
+For dataset splitting, verify correspondences across variants, construct provenance-backed video or scene groups to assess generalisation, and recover the freeze, per-class artefacts and AUG\_OFF provenance. Uncertainty estimation requires resampling that respects dependence. End-to-end evaluation and disclosure review remain group tasks.
+\label{jorge:future:end}
+
+\pendiente{future work of the panoptic component.}

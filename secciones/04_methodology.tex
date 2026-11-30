@@ -76,20 +76,20 @@ Total & 428 & 5,294 & 366 & 6,088 \\
 \end{figure}
 
 \subsection{Pipeline}
-The three stages agree on a simple contract: the three versions of the dataset have the same file names and the same labels, so any split applies to the three versions by matching names. \Fref{fig:pipeline} summarises the flow. Cleaning receives the raw videos and delivers the three versions; partitioning groups correlated frames and assigns each group to a split; and panoptic segmentation is trained and evaluated on those splits. Since every stage writes its outputs with the same names, each one can be replaced or repeated without changing the others.
+The three stages agree on a simple contract: the three versions of the dataset have the same file names and the same labels, so any split applies to the three versions by matching names. \Fref{fig:pipeline} summarises the flow. Cleaning receives the raw videos and delivers the three versions; partitioning groups correlated frames and assigns each group to a split; and panoptic segmentation is trained and evaluated on those splits. Since every stage writes its outputs with the same names, each one can be replaced or repeated without changing the others. Before a split is transferred between versions, the correspondence of image identity, geometry, annotations and class taxonomy is verified.
 
 \begin{figure}[!htbp]
 \centering
 \begin{tikzpicture}[node distance=1.9cm, box/.style={draw=black!60, fill=#1, rounded corners=3pt, align=center, font=\small, minimum height=1.2cm, text width=2.5cm}, >={Stealth[length=2.2mm]}]
 \node[box=gray!10] (v) {FLIR videos and\\annotated frames};
 \node[box=teal!15, right=of v] (c) {\textbf{Cleaning}\\HUD and noise};
-\node[box=orange!15, right=of c] (p) {\textbf{Partitioning}\\leakage-free split};
+\node[box=orange!15, right=of c] (p) {\textbf{Partitioning}\\group-based split};
 \node[box=blue!12, right=of p] (s) {\textbf{Panoptic}\\segmentation};
 \draw[->] (v) -- (c);
 \draw[->] (c) -- node[above, font=\scriptsize, align=center] {3 dataset\\versions} (p);
 \draw[->] (p) -- node[above, font=\scriptsize, align=center] {train, val.\\and test} (s);
 \end{tikzpicture}
-\caption{Pipeline of the project. Each stage writes its outputs with the same file names, so the next stage can use them directly.}
+\caption{Proposed data flow. Transferring a split between variants requires verified correspondence.}
 \label{fig:pipeline}
 \end{figure}
 
@@ -138,6 +138,6 @@ A median below 2.5 is required; a difference of about 2.3 is the smallest one th
 \paragraph{Confidence intervals.} The test set has 167 images and each configuration was trained once, so part of a difference between versions may come only from which images are in the test set. To measure this, the test images are resampled with replacement 1,000 times, the metrics are computed again on each resample from the saved predictions, and the 2.5 and 97.5 percentiles give a 95\% interval. To compare two versions, the same resamples are used for both, and the difference is considered real when its interval does not contain zero.
 
 \subsection{Computing environment and ethics}
-All the experiments ran on Hypatia, the high-performance computing cluster of Universidad de los Andes. Hypatia has 10 Intel CPU nodes, 6 AMD CPU nodes and 3 GPU nodes that share a high-performance storage system, and it offers more than 290 software modules. The work is sent as jobs to the Slurm manager, which assigns the resources and runs them on the compute nodes; nothing is computed on the login node. Each user can keep two GPU jobs running at the same time. In this project, each denoising job used one GPU, 32 GB of RAM and 3 to 6 hours, the inpainting of a video took between 3.7 and 15.3 hours, and each detection experiment used two GPUs, 16 CPU cores and 64 GB of RAM, with a limit of 24 hours. This budget limited the number of training steps and of methods that could be compared. The detection jobs ran on NVIDIA Quadro RTX 6000 GPUs with 24 GB of memory each.
+All the experiments ran on Hypatia, the high-performance computing cluster of Universidad de los Andes. Hypatia has 10 Intel CPU nodes, 6 AMD CPU nodes and 3 GPU nodes that share a high-performance storage system, and it offers more than 290 software modules. The work is sent as jobs to the Slurm manager, which assigns the resources and runs them on the compute nodes; nothing is computed on the login node. Each user can keep two GPU jobs running at the same time. In this project, each denoising job used one GPU, 32 GB of RAM and 3 to 6 hours, the inpainting of a video took between 3.7 and 15.3 hours, and each detection experiment used two GPUs, 16 CPU cores and 64 GB of RAM, with a limit of 24 hours. This budget limited the number of training steps and of methods that could be compared. The detection jobs ran on NVIDIA Quadro RTX 6000 GPUs with 24 GB of memory each. The dataset audit, the visual representations, the clustering and the splitting of the partitioning component used local tools, and its detector runs used Hypatia and Slurm.
 
 The videos are secondary data from a military source, and their handling follows the data protocol approved by the Ethics Committee. Videos, frames and any artefact that allows their reconstruction are confidential and stay out of public repositories. For this reason, this document only shows authorised visual examples, the HUD text that identifies the flight or the sensor is pixelated, and the operating regimes of the sensor are named with letters.

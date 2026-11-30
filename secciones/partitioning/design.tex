@@ -1,9 +1,94 @@
-% Component: leakage-free partitioning. Author: Jorge Solórzano
-% Base text translated from the proposal. Complete with the method actually implemented.
-\subsection{Leakage-free partitioning}
+% Component: dataset splitting. Author: Jorge Eduardo Solórzano Díaz.
+\subsection{Group-based dataset splitting}
 \label{sec:partitioning_design}
-Keeping each file in a single split does not guarantee independence between splits, because different frames can show the same scene or temporally close segments. The partition therefore needs a unit larger than the single frame, and a quantitative way to measure the similarity between splits. To build that unit, each frame keeps a unique identifier, its origin and its position in time, and is described with the visual representations of CLIP~\cite{radford2021clip} and DINOv2~\cite{oquab2024dinov2}. The similarity between frames is measured with the cosine similarity of the normalised embeddings and with the Bhattacharyya distance~\cite{kailath1967bhattacharyya}, and the representations are reduced with t-SNE~\cite{vandermaaten2008tsne} and PaCMAP~\cite{wang2021pacmap}.
+\label{jorge:design:start}
+\subsubsection{Problem and requirements}
+Frames extracted from video can be byte-identical, show nearby views of a scene, or depict different scenes with similar appearance. The historical split of Acosta-Bernal et al.~\cite{acosta2025eyes} places exact copies in different subsets. Even distinct files may share visual context with training~\cite{figueiredo2024leakage,kapoor2023leakage}. We construct indivisible assignment units and compare residual dependence and detector performance against historical and random baselines.
 
-On those representations, density-based clustering algorithms are compared (DBSCAN~\cite{ester1996dbscan}, OPTICS~\cite{ankerst1999optics} and HDBSCAN~\cite{mcinnes2017hdbscan}), since they do not need a fixed number of groups and they allow samples without a group. The clusters of the selected configuration are used as indivisible units to build the training, validation and test splits, keeping the coverage of the classes. Since the three versions of the dataset share their file names, the resulting split applies to all of them by matching names.
+\textbf{Functional requirements.} Inputs comprise historical image occurrences, annotations, and available provenance. Outputs include a canonical manifest, content-indexed representations, clusters, group assignments, and integrity, coverage, and similarity reports. The system links each occurrence to its content, embedding row, group, and split where applicable. New assignments preserve intact units. The fixed-test variant also verifies protected test membership.
 
-\pendiente{Jorge: characterisation of the correlation between frames, configurations compared, criterion used to choose one and how the groups were assigned to the splits.}
+\textbf{Non-functional requirements and constraints.} Reproduction requires the population, model revisions, transforms, parameters, seeds, and solver status. Size and class quotas permit approximation. An incumbent is accepted after checking integrality, bounds, and primal feasibility. The gap records the solution's distance from an optimality certificate. Interpretation uses measured cross-split relationships and explicit class support. Source data are read-only and private assignments and annotations remain outside Git. Byte identity misses re-encoding, and filename order provides nominal proximity. Historical membership is used for audit and baseline comparison. Labels support auditing, balancing, and evaluation. The encoders, reduction, and clustering use visual data, while split selection considers class coverage and balance. Compute and verifiable lineage constrain temporal validation.
+
+\subsubsection{Historical dataset audit}
+The historical population has 1,657 image occurrences (1,178 training, 107 validation, 372 test). Each \texttt{frame\_id} identifies an occurrence and each \texttt{content\_id} denotes exact image content by its SHA-256 hash. The manifest preserves both identities and occurrence-specific annotations. Visual computation uses 1,459 unique exact image contents, indexed back to all 1,657 occurrences, so exact copies do not inflate clustering density.
+
+\begin{table}[H]
+\centering\small
+\caption{Exact duplicates across splits in the historical population.}
+\label{tab:jorge-duplicados}
+\begin{tabular}{lrr}
+\toprule
+Split pair & Shared contents & Occurrences on both sides \\
+\midrule
+Training--validation & 57 & 114 \\
+Training--test & 141 & 282 \\
+Validation--test & 0 & 0 \\
+\midrule
+Total & 198 & 396 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In Table~\ref{tab:jorge-duplicados}, 57 of 107 validation images (53.27\%) and 141 of 372 test images (37.90\%) have an exact copy in training. The canonical manifest contains 4,168 annotated objects (4,182 in the full archive), 292 empty annotations, and eight duplicate groups with conflicting annotations. Ten orphan label files were excluded. Conflicts were retained per occurrence without majority-based box reconciliation. Filename-derived order identified 598 candidate cross-split pairs from the same nominal family with an index difference of at most one (198 exact and 400 distinct-content pairs). Without verified canonical timestamps, these pairs measure nominal proximity only.
+
+\subsubsection{Visual representation and similarity}
+DINOv2-small~\cite{oquab2024dinov2} uses \nolinkurl{facebook/dinov2-small} at revision \nolinkurl{ed25f3a31f01632728cabb09d1542f84ab7b0056}, with a 384-dimensional CLS token. CLIP ViT-B/32~\cite{radford2021clip} uses \nolinkurl{openai/clip-vit-base-patch32} at revision \nolinkurl{3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268}, with a 512-dimensional projected image embedding. Comparing a self-supervised encoder with an image--text alignment model tests sensitivity to the representation. Model-specific processors produced raw float32 and L2-normalised arrays. We verified finite values, positive norms, and index alignment. For nonzero $x$, $\hat{x}=x/\lVert x\rVert_2$ gives cosine similarity $s(x,y)=\hat{x}^{\top}\hat{y}$. The resulting visual proximity uses encoder-specific scales and thresholds.
+
+Bhattacharyya distance~\cite{kailath1967bhattacharyya} provides a complementary intensity diagnostic. One occurrence per development content is converted to eight-bit greyscale over the full raster. Counts in 256 bins are normalised by pixel count. For histograms $p$ and $q$, $D_B(p,q)=-\log\sum_k\sqrt{p_kq_k}$. A zero coefficient yields infinite distance and is counted explicitly. The archived analysis covers 385 development contents and 73,920 distinct pairs. Inverse empirical CDF quantiles and the infinite fraction summarise within- and cross-split strata. Marginal intensity captures neither spatial geometry nor radiometrically calibrated temperature.
+
+\subsubsection{Dimensionality reduction, clustering, and C10}
+The original L2 spaces were controls. t-SNE emphasises local neighbourhoods~\cite{vandermaaten2008tsne}, and PaCMAP also aims to preserve longer-range relationships~\cite{wang2021pacmap}. DBSCAN uses a radius and minimum neighbour count~\cite{ester1996dbscan}, OPTICS orders reachability across densities~\cite{ankerst1999optics}, and HDBSCAN explores a density hierarchy~\cite{mcinnes2017hdbscan}. All allow noise. Squared Euclidean distance in the original L2 space equals $2(1-\cos)$. Projections have their own distance scales.
+
+Screening covered 36 reductions and 414 clustering configurations (132 DBSCAN, 186 OPTICS, 96 HDBSCAN). Criteria included group count and concentration, coverage, noise, visual-neighbour retention, and retention of nominal temporal neighbours where available. Adjusted Rand index (ARI) and adjusted mutual information (AMI) measured stability across parameters and seeds on all points and on jointly clustered points. They did not measure agreement with labelled scenes. Twelve candidates from 41 Pareto-front configurations were chosen to cover method families and diverse ranges. Eligibility required five valid seeds, coverage of all five classes, group integrity, and record-count deviations of at most 10\% per split.
+
+C10 applies Euclidean DBSCAN to two-dimensional PaCMAP coordinates from L2-normalised DINOv2, with reduction seed 0, \texttt{min\_samples=10}, and radius $\varepsilon=0.5981588173634984$ from the documented 0.85 quantile. PaCMAP used 10 neighbours, MN and FP ratios of 1 and 2, Euclidean distance, a learning rate of 1, 100/100/250 iterations, FAISS HNSWFlat with $M=32$, and PCA initialisation without prior input PCA. C10 returned 34 clusters and 47 noise contents. The worst cross-split fraction among the top 0.1\% most similar pairs per encoder selected C10 as the visual-separation anchor among eligible candidates. C01 (original CLIP and OPTICS) minimised class deviation. C12 (DINOv2, t-SNE, and HDBSCAN) had a lower measured nominal temporal crossing fraction. Each candidate used seed 0 as representative. Figure~\ref{fig:jorge-c10} shows the trade-offs in coverage, geometry, and stability. The criterion prioritises extreme visual crossings under balance and coverage constraints. It does not establish maximum cohesion, stability under every perturbation, or detector performance.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.88\linewidth]{figures/jorge/compromisos_c10_c12.png}
+\caption{C10 and C12 in the clustering screen. English rendering of the archived aggregate F03.}
+\label{fig:jorge-c10}
+\end{figure}
+
+\subsubsection{Mixed-integer assignment and fixed-test construction}
+The historical policy retains original memberships. The content-level random policy permutes contents at a fixed seed and cuts cumulative occurrence counts at size targets. The group policy assigns each cluster and each noise-content singleton as an indivisible unit. Identical balance profiles are aggregated exactly because their groups are interchangeable under the constraints.
+
+Let $P$ be the profiles, $S$ the target splits, and $K=\{R,V\}\cup C$ the quantities being balanced: records $R$, empty annotations $V$, and class instances $C$. Profile $p$ has multiplicity $m_p$ and vector $a_{pk}$. Target $t_{sk}$ is derived from the protocol proportions. Integer $z_{ps}$ counts assigned groups. The deviations $d^+_{sk},d^-_{sk}\geq 0$ represent excess and shortfall:
+\begin{align}
+  &z_{ps}\in\{0,\ldots,m_p\},\qquad \sum_{s\in S}z_{ps}=m_p,\qquad \sum_{p\in P}z_{ps}\geq1,\\
+  &\sum_{p\in P}a_{pk}z_{ps}-t_{sk}=d^+_{sk}-d^-_{sk},\qquad
+    e_{sk}=\frac{d^+_{sk}+d^-_{sk}}{\max(1,t_{sk})},\\
+  &\min\ \frac{1}{|S|}\sum_{s\in S}\left(e_{sR}+e_{sV}+\frac{1}{|C|}\sum_{c\in C}e_{sc}\right).
+  \label{eq:jorge-milp}
+\end{align}
+Each balance family has unit weight. The objective minimises normalised distribution deviations. Indivisibility provides visual separation through the clusters. When positive coverage is enabled, as in fixed-test C10, $\sum_p a_{pc}z_{ps}\geq1$ for each class $c$ and development split. The original protocol uses three splits, seeds 0--4, and SciPy/HiGHS with a 32-node limit and requested relative gap 0.001. Profile counts are expanded into specific units using the recorded seed. Status, bound, and gap are stored with each assignment.
+
+The minimal comparison fixes the 372 historical test occurrences, removes protected contents from development, and quarantines any clustering unit touching them. Development retains 385 contents and 416 occurrences, with 17 clusters and 33 singletons under C10. The 869 occurrences outside the resulting splits comprise 728 collateral exclusions and 141 historical copies of protected content. The restricted historical, content-level random, and two-way C10 MILP policies each assign 367 training and 49 validation occurrences, with distinct validation memberships.
+
+The original C10 PaCMAP and DBSCAN fit used all 1,459 contents, including contents now protected. Eligibility of the original splits also used labels for coverage and balance. The subsequent comparison holds the test set fixed and selects the checkpoint at a prespecified epoch. Transductive selection, development size, and residual dependence limit inference about new videos.
+
+\subsubsection{Software implementation and reproducibility}
+The \texttt{flir-leakage-pipeline} backend implements the stages in Figure~\ref{fig:jorge-flujo}. Ingestion inventories images and labels with provenance. The manifest links occurrences to exact contents. Raw and L2 representation stores preserve both indices for similarity, reduction, and clustering. The assignment stage reconstructs group balance and exports verifiable memberships at group, content, and occurrence levels. Evaluation uses dependency reports and, when a test population is admitted, linked detector receipts.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  stage/.style={draw,rounded corners=2pt,align=center,text width=2.7cm,minimum height=1.05cm,font=\small},
+  link/.style={-{Stealth[length=2mm]},semithick}
+]
+\node[stage] (data) {Ingestion and audit\\Manifest};
+\node[stage,right=6mm of data] (feat) {DINOv2 and CLIP\\Vectors and indices};
+\node[stage,right=6mm of feat] (groups) {Similarity and reduction\\Groups};
+\node[stage,right=6mm of groups] (splits) {MILP and verification\\Views and reports};
+\draw[link] (data) -- (feat);
+\draw[link] (feat) -- (groups);
+\draw[link] (groups) -- (splits);
+\end{tikzpicture}
+\caption{Conceptual workflow and artefacts of the dataset splitting component.}
+\label{fig:jorge-flujo}
+\end{figure}
+
+The command-line interface chains identified audit, feature extraction, comparison, and splitting artefacts. Identifiers record population, model, revision, preprocessing, and normalisation. Receipts preserve versions, parameters, and seeds. Reserved data remain in authorised storage. The \texttt{flir-pipeline-explorer} web interface reviews policies, neighbours, and variants from existing exports and distinguishes observed data from demonstrations. The backend also supports embedding, similarity, and split inspection and a local VIKUS collection. Historical PaCMAP coordinates and C10 assignments link to their source artefacts. Denoised has its own 93 groups. The HUD-removed view has different admission status and is unsuitable as evidence of a validated training split. Projections aid inspection, while archived metrics and evaluations support the reported results. Reference revisions are \texttt{45d9609} for the backend and \texttt{f255fdf} for the explorer; the technical archive retains full revisions and run receipts.
+
+Verification requires intact units, explicit split sizes and coverage, and measures of visual crossing. It accounts for undetected re-encoding, incomplete temporal lineage, class support, and projection sensitivity. Detector comparisons fix test identity and document metrics, checkpoints, and scale. External generalisation requires additional populations with verified provenance.
+\label{jorge:design:end}

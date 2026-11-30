@@ -3,11 +3,16 @@
 This section describes how each component was designed and implemented, and how the three of them are connected. Each component follows the phases of CRISP-ML(Q): it starts from the understanding of its data, it compares alternatives and it fixes a method that can be repeated on a new video.
 
 \input{secciones/cleaning/design}
+\label{laura:design:end}
 \input{secciones/partitioning/design}
 \input{secciones/panoptic/design}
 
 \subsection{Pipeline integration}
 \label{sec:integration}
 The output of each stage is the input of the next one. Cleaning delivers the three versions of the dataset (original, no-HUD and denoised) together with a correspondence file that gives, for each image, its video, frame, second and sensor regime. Partitioning assigns each image to training, validation or test by its file name, so the same split serves the three versions, and panoptic segmentation consumes those splits. This makes it possible to isolate the effect of cleaning and of leakage control on the final performance. For a new video, the denoisers do not need to be retrained: its regime is read from the HUD and the model already selected for that regime is applied, and if an unknown regime appears, the reader marks it so that it can be characterised.
+
+\label{jorge:integration:start}
+OE5 verified interfaces, variant audits and partial compatibility tests. Audited transfers checked identity and preserved size, boxes and provenance according to each variant manifest. Ambiguous cases were excluded. Manuela's archived native inference used two checkpoints on four permitted images and produced eight outputs. The \textit{stuff} head and a \textit{things} forward pass were verified on a functional sample linked to native split historical-S1-0. Instance decoding, panoptic fusion and end-to-end validation on an admitted population remain pending.
+\label{jorge:integration:end}
 
 \pendiente{execution times of the partitioning and panoptic stages, and how the full pipeline is run.}
