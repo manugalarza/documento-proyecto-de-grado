@@ -10,7 +10,9 @@ The third objective was met. Removing the HUD raised recall by 4.0 to 4.5 points
 
 \pendiente{Jorge: conclusions of the partitioning component.}
 
-\pendiente{Manuela: conclusions of the panoptic segmentation component.}
+The first objective of the panoptic component was met. A Panoptic FCN model segments rivers and roads together with vehicles, buildings and heavy machinery, trained without hand-drawn masks: SAM turns each existing box into a mask, after a frame-by-frame review of the labels that made heavy machinery measurable in the first place. Starting from a ResNet-50 pretrained on COCO and adding data augmentation were the changes that improved the model most.
+
+The second objective was met in its comparisons and not in its target. The maximum heavy-machinery recall on the C10 test was 0.55, below 0.6. With the same labels, YOLO11m detects boxes better (mAP50 0.45 against 0.25) and reaches 0.65 of machinery recall, while the gap is small for machinery and disappears on new places; the panoptic model, in turn, provides the river with a PQ of 0.44, two thirds of the quality of its supervision. Removing the HUD or denoising did not change detection, with ResNet-18 and with the final encoder, while training with frames from new places was decisive on those places. Roads remain the weakest region, limited by the box-based supervision rather than by the model.
 
 \subsection{Future work}
 For the cleaning component, the next step is to train the detector on frames that are denoised but keep the HUD, in order to separate the effect of each step; since inpainting is the most expensive step, this would show whether denoising alone already helps. It is also necessary to add videos of the same regimes, to separate the effect of the regime from the effect of the video, and to repeat each detection experiment with several seeds, so that the intervals also include the variation between trainings. Additionally, the denoising could be applied with a lower strength on large textured classes, the hyperparameters of the selected models could be tuned, and the detection of small objects could be improved, for example with tiled inference.
@@ -19,4 +21,4 @@ For the cleaning component, the next step is to train the detector on frames tha
 For dataset splitting, verify correspondences across variants, construct provenance-backed video or scene groups to assess generalisation, and recover the freeze, per-class artefacts and AUG\_OFF provenance. Uncertainty estimation requires resampling that respects dependence. End-to-end evaluation and disclosure review remain group tasks.
 \label{jorge:future:end}
 
-\pendiente{future work of the panoptic component.}
+For panoptic segmentation, the next steps are more annotated machinery from new places, better supervision for roads (points or scribbles instead of boxes), and combining a box detector for objects with the panoptic model for regions. Measuring inter-annotator agreement on the labels and the reference masks, and validating the outputs with the FAC, would complete the evaluation.
