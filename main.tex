@@ -18,21 +18,6 @@
 \captionsetup{font={small,it},labelfont={small,it,bf},labelsep=period,justification=raggedright,singlelinecheck=false}
 \hypersetup{hidelinks}
 
-% Use unnumbered headings while preserving the document outline and destinations.
-\setcounter{secnumdepth}{0}
-
-% Section references use linked titles. Other references retain fancyref formatting.
-\NewCommandCopy{\numberedFref}{\Fref}
-\ExplSyntaxOn
-\RenewDocumentCommand{\Fref}{o m}
-  {
-    \regex_match:nnTF { \A sec: } {#2}
-      { \nameref{#2} }
-      {
-        \IfNoValueTF{#1}{\numberedFref{#2}}{\numberedFref[#1]{#2}}
-      }
-  }
-\ExplSyntaxOff
 
 
 % Visible marker for open items. Search for "\pendiente" to list everything still missing.
