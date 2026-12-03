@@ -35,7 +35,14 @@ The intensity diagnostic uses one occurrence for each development content. Its g
 \subsubsection{Grouping the frames and selecting C10}
 The unreduced L2 spaces served as controls, where squared Euclidean distance equals $2(1-\cos)$. t-SNE~\cite{vandermaaten2008tsne} and PaCMAP~\cite{wang2021pacmap} supplied projections with their own distance scales. DBSCAN~\cite{ester1996dbscan} joins dense neighbourhoods, OPTICS~\cite{ankerst1999optics} orders samples by reachability, and HDBSCAN~\cite{mcinnes2017hdbscan} uses a density hierarchy. All three can leave points unassigned as noise. The comparison covered 36 reductions and 414 configurations (132 DBSCAN, 186 OPTICS, 96 HDBSCAN). It examined group concentration, coverage, noise and neighbour retention. ARI and AMI measured stability across seeds and parameters on all and jointly clustered points. Twelve of 41 Pareto-front configurations represented the method families. Eligibility required five valid seeds, coverage of all five classes, intact groups and at most 10\% record-count deviation per split.
 
-C10 groups L2-normalised DINOv2 embeddings after projection to two PaCMAP dimensions. PaCMAP uses seed 0. Euclidean DBSCAN uses \texttt{min\_samples=10} and radius $\varepsilon=0.5981588173634984$ (0.85 quantile). The fit yielded 34 clusters and 47 noise contents. The selection criterion was the worst cross-split fraction among the 0.1\% most similar pairs per encoder, subject to eligibility. C01 gave better class balance, and C12 had fewer nominal temporal crossings. Figure~\ref{fig:jorge-c10} shows the trade-offs at seed 0.
+C10 applies Euclidean DBSCAN to a two-dimensional PaCMAP projection of L2-normalised DINOv2 embeddings. PaCMAP uses seed 0. DBSCAN uses \texttt{min\_samples=10} and radius $\varepsilon=0.5981588173634984$ (0.85 quantile). Figure~\ref{fig:jorge-c10-projection} shows the density structure of the fitted groups used for partitioning. Among eligible configurations, C10 was selected for minimising the worst cross-split fraction among the 0.1\% most similar pairs per encoder. C01 gave better class balance, and C12 had fewer nominal temporal crossings. Figure~\ref{fig:jorge-c10} shows the trade-offs at seed 0.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.60\linewidth]{figures/jorge/c10_pacmap.pdf}
+\caption{C10 in the two-dimensional PaCMAP space (seed 0). Each point is one of 1,459 unique contents. Colours distinguish the 34 DBSCAN clusters and grey marks 47 unassigned points.}
+\label{fig:jorge-c10-projection}
+\end{figure}
 
 \begin{figure}[!htbp]
 \centering
@@ -60,7 +67,7 @@ The objective gives equal weight to normalised deviations from the target counts
 For a common comparison, the test was fixed to the 372 historical test occurrences. Development excludes protected content and groups that touch it. It retains 385 contents and 416 occurrences, including 17 clusters and 33 singletons for C10. Of 869 exclusions, 728 are collateral and 141 are historical copies of protected content. All three policies use 367 training and 49 validation occurrences with different assignments. C10 was originally fitted to all 1,459 contents, including the contents later protected. Labels informed class coverage and balance. The fixed test and prespecified checkpoint make the comparisons easier to interpret. Retrospective selection, development size and residual dependence still limit inference about new videos.
 
 \subsubsection{Software implementation and reproducibility}
-The \texttt{flir-leakage-pipeline} implements the workflow in Figure~\ref{fig:jorge-flujo}. It links images and annotations to their representations, groups and splits so that assignments and dependency measures can be checked.
+The \texttt{flir-leakage-pipeline} links images and annotations to their representations, groups and splits (Figure~\ref{fig:jorge-flujo}). Versioned configurations record models, preprocessing, normalisation, parameters, seeds and evaluation settings for verification. Private data stay in authorised storage.
 
 \begin{figure}[!htbp]
 \centering
@@ -80,5 +87,4 @@ The \texttt{flir-leakage-pipeline} implements the workflow in Figure~\ref{fig:jo
 \label{fig:jorge-flujo}
 \end{figure}
 
-Versioned configurations record the models, preprocessing, normalisation, parameters and seeds. The \texttt{flir-pipeline-explorer} lets users inspect recorded splits, neighbours and variants, and links the historical PaCMAP projections and C10 assignments to their sources. It identifies demonstration views. Private data stay in authorised storage. The archived configurations, evaluation settings and results support reproduction. Visual projections help inspect the results.
 \label{jorge:design:end}

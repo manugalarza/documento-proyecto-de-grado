@@ -77,14 +77,13 @@ Upload the authorised project files with `main.tex` at the project root. In **Se
 
 ## Related implementations
 
-The research implementations and visualisation tools are maintained separately from the manuscript.
+The research implementations are maintained separately from the manuscript.
 
 | Component | Public code |
 | --- | --- |
 | HUD removal and denoising | [HUD removal script](https://github.com/Laura-Martinez-Galindo/proyecto-FAC/blob/main/scripts/limpiar_hud.py) and [denoising source](https://github.com/Laura-Martinez-Galindo/proyecto-FAC/tree/main/scripts/fac_denoise) |
 | Panoptic segmentation | [Panoptic segmentation source](https://github.com/manugalarza/proyecto-segementacion-panoptica/tree/main/src/panoptic_mining) |
 | Visual clustering and partitioning | [FLIR Leakage-Aware Clustering Pipeline](https://github.com/Kazzu00/flir-leakage-pipeline) |
-| Research visualisation | [FLIR Pipeline Explorer](https://github.com/Kazzu00/flir-pipeline-explorer) |
 
 ## Data and confidentiality
 
