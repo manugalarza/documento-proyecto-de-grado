@@ -25,7 +25,7 @@ For clustering and dataset splitting:
 
 For panoptic segmentation:
 \begin{enumerate}[resume]
-    \item Design and train an architecture based on Panoptic FCN that combines semantic segmentation of river and SDZI with the existing object annotations (heavy machinery, dredges, makeshift camps, buildings, containers and vehicles).
-    \item Evaluate the full pipeline with panoptic segmentation metrics (Panoptic Quality and its components), semantic segmentation metrics (IoU and F1 per class) and instance detection metrics (recall and precision per class), reaching a recall of at least 0.6 for SDZI under a criterion comparable with the baseline.
+    \item Design and train an architecture based on Panoptic FCN that segments river and road (\textit{stuff}) together with vehicles, buildings and heavy machinery (\textit{things}), using weak supervision derived from the existing bounding boxes.
+    \item Compare the model trained with and without the frames of new places, with and without the HUD, and with the C10 partition, and evaluate it with instance detection metrics against YOLO under the same protocol and with IoU and Panoptic Quality on hand-drawn masks, reaching a heavy-machinery recall of at least 0.6 with IoU $\geq$ 0.5 on the C10 test set.
     \item Validate the pipeline qualitatively through a demonstration to the Colombian Aerospace Force, with an instrument that records its observations.
 \end{enumerate}
