@@ -1,7 +1,7 @@
 % Jorge Eduardo Solórzano Díaz. Translation of the Rev03 conclusions and limits.
 \subsubsection{Group-based dataset splitting}
 \label{jorge:discussion:start}
-Using one embedding per exact content avoids giving copies undue weight in the analysis. Cosine similarity and the intensity diagnostic explain different aspects of visual dependence. Verified lineage is needed to identify physical sequences. The fixed-test comparison limits the influence of exact protected copies in development. Its design retains the effects of retrospective C10 selection and the different composition of the development splits.
+\paragraph{Why the splits differ.} The historical split placed exact copies on both sides of the training boundary. Random assignment by exact content keeps copies together, yet visually similar images can still separate. C10 keeps clusters together, which helps explain why fewer of the most similar pairs crossed. Whole groups also carry fixed class counts. The MILP seeks class coverage and balance within those constraints.
 
-The detector comparisons use one seed and lack linked confidence intervals. They describe the internal comparison. Further evidence is needed to attribute differences to leakage, assess performance on independent videos and verify the integrated system.
+\paragraph{What the detector comparison shows.} C10 traded lower mAP@50 for higher recall than the historical policy with augmentation. Without training augmentation, all four metrics fell. Different development sets, retrospective C10 selection, one seed and the lack of confidence intervals limit attribution. Verified sequence provenance and independent video groups are needed to assess temporal generalisation.
 \label{jorge:discussion:end}

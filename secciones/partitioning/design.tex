@@ -2,11 +2,11 @@
 \subsection{Group-based dataset splitting}
 \label{sec:partitioning_design}
 \label{jorge:design:start}
-\subsubsection{Problem and requirements}
-Video frames can share exact content, a scene or a similar appearance~\cite{acosta2025eyes,figueiredo2024leakage,kapoor2023leakage}. Related images form indivisible assignment units. Evaluation compares residual dependence and detector performance against historical and random baselines. The manifest links occurrences, exact contents, embeddings, groups and splits. Historical membership supports the audit and baseline, and labels support coverage, balance and evaluation. Encoding, reduction and clustering use visual data. The fixed-test protocol verifies protected membership.
+\subsubsection{Problem statement}
+Splitting individual frames can put copies or similar views in both training and evaluation~\cite{acosta2025eyes,figueiredo2024leakage,kapoor2023leakage}. This can make a detector appear to generalise to less familiar images than those it actually sees. The proposed split keeps related frames together. Its evaluation compares visual dependence and detector performance against historical and random splits. The original split is kept for the audit and baseline. Labels are used to balance and evaluate the splits, and features and groups are derived from the images.
 
-\subsubsection{Historical dataset audit}
-The historical population has 1,657 image occurrences (1,178 training, 107 validation, 372 test). Each \texttt{frame\_id} identifies an occurrence and each \texttt{content\_id} denotes exact image content by its SHA-256 hash. The manifest preserves both identities and occurrence-specific annotations. Visual computation uses 1,459 unique exact image contents, indexed back to all 1,657 occurrences, so exact copies do not inflate clustering density.
+\subsubsection{Data preparation and historical audit}
+The historical dataset contains 1,657 occurrences (1,178 training, 107 validation, 372 test). A \texttt{frame\_id} identifies an occurrence, and a \texttt{content\_id} identifies its exact image bytes by SHA-256. Extracting features once for each of the 1,459 distinct contents prevents copies from artificially increasing clustering density. The manifest links each representation back to its occurrences and preserves their annotations.
 
 \begin{table}[!htbp]
 \centering\small
@@ -28,14 +28,14 @@ Total & 198 & 396 \\
 Training contains exact copies of 57/107 validation images (53.27\%) and 141/372 test images (37.90\%; Table~\ref{tab:jorge-duplicados}). The manifest retains 4,168 annotated objects (4,182 in the full archive), 292 empty annotations and occurrence-specific conflicts in eight duplicate groups. Ten orphan label files were excluded. Filename order yielded 598 candidate cross-split pairs within one index step in the same nominal family (198 exact, 400 distinct-content). Byte identity can miss re-encoded copies. Unverified timestamps limit those pairs to nominal proximity.
 
 \subsubsection{Visual representation and similarity}
-DINOv2-small~\cite{oquab2024dinov2} produces a 384-dimensional CLS token, and CLIP ViT-B/32~\cite{radford2021clip} produces a 512-dimensional projected image embedding. The model-specific processors generate raw float32 and L2-normalised arrays. Checks cover finite values, positive norms and index alignment. For nonzero $x$, $\hat{x}=x/\lVert x\rVert_2$ gives cosine similarity $s(x,y)=\hat{x}^{\top}\hat{y}$, with encoder-specific thresholds.
+Two encoders were used to compare how their representations capture similarity. DINOv2-small~\cite{oquab2024dinov2} provides a 384-dimensional CLS token, and CLIP ViT-B/32~\cite{radford2021clip} provides a 512-dimensional projected image embedding. Their processors generate raw float32 and L2-normalised arrays. Checks confirmed finite values, positive norms and aligned indices. For nonzero $x$, $\hat{x}=x/\lVert x\rVert_2$ gives cosine similarity $s(x,y)=\hat{x}^{\top}\hat{y}$. Each encoder uses its own thresholds.
 
-Bhattacharyya distance~\cite{kailath1967bhattacharyya} measures marginal intensity from pixel-normalised 256-bin greyscale histograms, using one occurrence per development content. For histograms $p$ and $q$, $D_B(p,q)=-\log\sum_k\sqrt{p_kq_k}$. Zero coefficients count as infinite distances. Empirical quantiles and the infinite fraction summarise the strata. Spatial geometry and calibrated temperature lie outside this diagnostic.
+The intensity diagnostic uses one occurrence for each development content. Its greyscale pixel counts are normalised into a 256-bin histogram. For histograms $p$ and $q$, the Bhattacharyya distance is $D_B(p,q)=-\log\sum_k\sqrt{p_kq_k}$~\cite{kailath1967bhattacharyya}. A zero coefficient gives an infinite distance. Empirical quantiles and the fraction of infinite values summarise each group of pairs. This diagnostic describes intensity alone. Spatial geometry and calibrated temperature lie outside its scope.
 
-\subsubsection{Dimensionality reduction, clustering, and C10}
-The original L2 spaces served as controls, where squared Euclidean distance equals $2(1-\cos)$. t-SNE~\cite{vandermaaten2008tsne} and PaCMAP~\cite{wang2021pacmap} supplied projected spaces with their own distance scales. DBSCAN~\cite{ester1996dbscan}, OPTICS~\cite{ankerst1999optics} and HDBSCAN~\cite{mcinnes2017hdbscan} can leave points unassigned as noise. Screening covered 36 reductions and 414 configurations (132 DBSCAN, 186 OPTICS, 96 HDBSCAN). It assessed group concentration, coverage, noise and neighbour retention. ARI and AMI measured stability across seeds and parameters on all and jointly clustered points. Twelve candidates from 41 Pareto-front configurations represented the method families. Eligibility required five valid seeds, coverage of all five classes, intact groups and at most 10\% record-count deviation per split.
+\subsubsection{Grouping the frames and selecting C10}
+The unreduced L2 spaces served as controls, where squared Euclidean distance equals $2(1-\cos)$. t-SNE~\cite{vandermaaten2008tsne} and PaCMAP~\cite{wang2021pacmap} supplied projections with their own distance scales. DBSCAN~\cite{ester1996dbscan} joins dense neighbourhoods, OPTICS~\cite{ankerst1999optics} orders samples by reachability, and HDBSCAN~\cite{mcinnes2017hdbscan} uses a density hierarchy. All three can leave points unassigned as noise. The comparison covered 36 reductions and 414 configurations (132 DBSCAN, 186 OPTICS, 96 HDBSCAN). It examined group concentration, coverage, noise and neighbour retention. ARI and AMI measured stability across seeds and parameters on all and jointly clustered points. Twelve of 41 Pareto-front configurations represented the method families. Eligibility required five valid seeds, coverage of all five classes, intact groups and at most 10\% record-count deviation per split.
 
-C10 applies Euclidean DBSCAN to two-dimensional PaCMAP coordinates of L2-normalised DINOv2, with seed 0, \texttt{min\_samples=10} and radius $\varepsilon=0.5981588173634984$ (0.85 quantile). It yielded 34 clusters and 47 noise contents. C10 was selected using the worst cross-split fraction among the 0.1\% most similar pairs per encoder for eligible assignments. C01 gave better class balance, and C12 had fewer nominal temporal crossings. The visual criterion concerns extremes under balance and coverage constraints. Figure~\ref{fig:jorge-c10} reports the trade-offs at seed 0.
+C10 groups L2-normalised DINOv2 embeddings after projection to two PaCMAP dimensions. PaCMAP uses seed 0. Euclidean DBSCAN uses \texttt{min\_samples=10} and radius $\varepsilon=0.5981588173634984$ (0.85 quantile). The fit yielded 34 clusters and 47 noise contents. The selection criterion was the worst cross-split fraction among the 0.1\% most similar pairs per encoder, subject to eligibility. C01 gave better class balance, and C12 had fewer nominal temporal crossings. Figure~\ref{fig:jorge-c10} shows the trade-offs at seed 0.
 
 \begin{figure}[!htbp]
 \centering
@@ -44,8 +44,8 @@ C10 applies Euclidean DBSCAN to two-dimensional PaCMAP coordinates of L2-normali
 \label{fig:jorge-c10}
 \end{figure}
 
-\subsubsection{Mixed-integer assignment and fixed-test construction}
-The historical policy retains original memberships. Content-level random assignment permutes exact contents with a recorded seed and splits at target occurrence counts. Group assignment keeps each cluster and noise singleton intact. Identical balance profiles are aggregated exactly.
+\subsubsection{Assigning groups to splits}
+The historical split keeps its original assignment. The random split shuffles exact contents with a recorded seed and divides them at target occurrence counts. The group-based split assigns each cluster or ungrouped content to one set. This makes balance harder because each group carries a fixed number of images and annotations. The MILP assigns these units, treating identical balance profiles as interchangeable.
 
 Let $P$ be the profiles, $S$ the target splits, and $K=\{R,V\}\cup C$ the quantities being balanced: records $R$, empty annotations $V$, and class instances $C$. Profile $p$ has multiplicity $m_p$ and vector $a_{pk}$. Target $t_{sk}$ is derived from the protocol proportions. Integer $z_{ps}$ counts assigned groups. The deviations $d^+_{sk},d^-_{sk}\geq 0$ represent excess and shortfall:
 \begin{align}
@@ -55,12 +55,12 @@ Let $P$ be the profiles, $S$ the target splits, and $K=\{R,V\}\cup C$ the quanti
   &\min\ \frac{1}{|S|}\sum_{s\in S}\left(e_{sR}+e_{sV}+\frac{1}{|C|}\sum_{c\in C}e_{sc}\right).
   \label{eq:jorge-milp}
 \end{align}
-The objective minimises normalised deviations from the target distributions, with unit weight per balance family. Fixed-test C10 requires $\sum_p a_{pc}z_{ps}\geq1$ for each class $c$ and development split. The three-way protocol used seeds 0--4 and SciPy/HiGHS (32 nodes, requested relative gap 0.001). The recorded seed expands profiles into units. The solver records status, bound and gap, and incumbents are checked for integrality, bounds and primal feasibility.
+The objective gives equal weight to normalised deviations from the target counts of occurrences and empty annotations, and to the average deviation across classes. Fixed-test C10 requires $\sum_p a_{pc}z_{ps}\geq1$ for each class $c$ and development split. The three-way protocol used seeds 0--4 and SciPy/HiGHS (32 nodes, requested relative gap 0.001). The recorded seed maps profiles back to groups. The solver records status, bound and gap, and solutions are checked for integrality, bounds and primal feasibility.
 
-The minimal comparison fixes the 372 historical test occurrences, removes protected content and quarantines groups that touch it. It retains 385 development contents and 416 occurrences, including 17 clusters and 33 singletons for C10. Of 869 exclusions, 728 are collateral and 141 are historical copies of protected content. The three policies each assign 367 training and 49 validation occurrences, with different memberships. The original PaCMAP and DBSCAN fit used all 1,459 contents, including the subsequently protected test content. Labels informed coverage and balance. The fixed test and prespecified checkpoint support comparison. Retrospective selection, development size and residual dependence limit inference about new videos.
+For a common comparison, the test was fixed to the 372 historical test occurrences. Development excludes protected content and groups that touch it. It retains 385 contents and 416 occurrences, including 17 clusters and 33 singletons for C10. Of 869 exclusions, 728 are collateral and 141 are historical copies of protected content. All three policies use 367 training and 49 validation occurrences with different assignments. C10 was originally fitted to all 1,459 contents, including the contents later protected. Labels informed class coverage and balance. The fixed test and prespecified checkpoint make the comparisons easier to interpret. Retrospective selection, development size and residual dependence still limit inference about new videos.
 
 \subsubsection{Software implementation and reproducibility}
-The \texttt{flir-leakage-pipeline} backend inventories images and annotations, records provenance and exports verifiable memberships and dependency reports (Figure~\ref{fig:jorge-flujo}). Its manifest links occurrences to contents, embedding rows, groups and splits.
+The \texttt{flir-leakage-pipeline} implements the workflow in Figure~\ref{fig:jorge-flujo}. It links images and annotations to their representations, groups and splits so that assignments and dependency measures can be checked.
 
 \begin{figure}[!htbp]
 \centering
@@ -80,5 +80,5 @@ The \texttt{flir-leakage-pipeline} backend inventories images and annotations, r
 \label{fig:jorge-flujo}
 \end{figure}
 
-Versioned configurations and receipts record model revisions, preprocessing, normalisation, parameters and seeds. The \texttt{flir-pipeline-explorer} inspects recorded splits, neighbours and variants, distinguishes observations from demonstrations and links historical PaCMAP and C10 assignments to their source artefacts. The archive also records the VIKUS collection and detector test identities, checkpoints and metric definitions. Private imagery, assignments and annotations remain in authorised storage. Diagnostic projections aid inspection. Verification uses the saved data and metrics.
+Versioned configurations record the models, preprocessing, normalisation, parameters and seeds. The \texttt{flir-pipeline-explorer} lets users inspect recorded splits, neighbours and variants, and links the historical PaCMAP projections and C10 assignments to their sources. It identifies demonstration views. Private data stay in authorised storage. The archived configurations, evaluation settings and results support reproduction. Visual projections help inspect the results.
 \label{jorge:design:end}

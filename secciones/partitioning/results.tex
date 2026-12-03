@@ -2,15 +2,15 @@
 \subsection{Evaluation of dataset splitting}
 \label{sec:partitioning_results}
 \label{jorge:results:start}
-Verification checked population size, indexing, identity, group integrity, coverage and balance. Residual similarity uses distinct-content pairs and thresholds per encoder. Historical pairs cross when a combination of memberships spans splits. Exact crossings are counted separately.
+Each split was checked for intact groups, target sizes and class coverage and balance. Population counts, content identities and indices were verified before measuring visual dependence. Similarity compares distinct contents at thresholds specific to each encoder. A historical pair crosses if an occurrence of each content falls on opposite sides of a split. Exact copies are counted separately.
 
 \subsubsection{A. Original splits across 1,657 occurrences}
-Of 66 assignments, the 65 new ones had no exact crossings. The 60 group-based assignments preserved clusters, with 35 optimal within tolerance and 25 verified feasible incumbents (largest gap 0.58545). Seed-0 C10 retained 1,178/107/372 occurrences and 1,029/95/335 contents. Its test shares 66 of 372 occurrences with the historical test.
+Of 66 assignments, the 65 new ones had no exact crossings. The 60 group-based assignments kept clusters intact. The solver found 35 solutions optimal within tolerance and 25 verified feasible solutions, with a largest gap of 0.58545. Seed-0 C10 retained 1,178/107/372 occurrences and 1,029/95/335 contents. Only 66 of its 372 test occurrences are shared with the historical test, which limits comparisons between their separate tests.
 
 At seed 0, among 1,064 extreme pairs per encoder, crossings were 328/277 for historical, 483/461 for random and 6/7 for C10 (DINOv2/CLIP; Figure~\ref{fig:jorge-residual}(a)). Across the seed grid, the worst fractions for C10 were 0.00564 and 0.01222, compared with 0.00658 and 0.01598 for C12. C01 had a lower worst class deviation (0.040 versus 1.137 percentage points) and more extreme crossings. Nominal proximity improved unevenly. Temporal independence remains unverified.
 
 \subsubsection{B. Complementary experiment with 75 native YOLO11m runs}
-Historical and expanded data were evaluated under S1 (content-level random), S2 (MILP balance) and S3 (22 additional candidate links from pHash and imported review on expanded data). Physical sequences remain unverified. Five split and three detector seeds yield 75 runs and 90 aliases, with 15 runs shared by historical S2/S3. Table~\ref{tab:jorge-b} reports validation. The within-arm mAP@50 standard deviations of 0.0400--0.0804 describe variation across those runs.
+On historical and expanded data, the complementary experiment compared S1 (content-level random), S2 (MILP balance) and S3 (22 extra candidate links from pHash and imported review on expanded data). The links do not establish physical sequences. Combining five split and three detector seeds gave 75 runs, with 15 shared by historical S2/S3. Table~\ref{tab:jorge-b} reports the validation results. The mAP@50 standard deviations of 0.0400--0.0804 describe variability within these combinations.
 
 \begin{table}[!htbp]
 \centering\small
@@ -39,12 +39,12 @@ Among 73,920 distinct pairs from 385 development contents, the 74 extreme pairs 
 \label{fig:jorge-residual}
 \end{figure}
 
-The three YOLO11m runs used common initialisation, seed 42 and 50 epochs. Table~\ref{tab:jorge-f06} uses terminal training-history validation for distinct memberships. Ultralytics 8.3.203 evaluates native Precision and Recall at the maximum of the smoothed mean F1 curve~\cite{ultralyticsmetrics}. Historical validation lacks Vehicles and SDZI. Peak and \texttt{best.pt} values are secondary.
+Table~\ref{tab:jorge-f06} reports validation at the end of 50 epochs. The three YOLO11m runs used the same initialisation and seed 42, with different validation sets. Ultralytics 8.3.203 measures native Precision and Recall at the maximum of the smoothed mean F1 curve~\cite{ultralyticsmetrics}. Historical validation lacks Vehicles and SDZI. Peak and \texttt{best.pt} values are secondary.
 
 \input{tables/jorge_f06}
 
 \subsubsection{D. Six OE4 arms on the common test set}
-Protocol \texttt{oe4\_closeout\_v2} compares three policies under AUG\_ON and AUG\_OFF on the same 372 occurrences and 983 objects. It uses epoch-50 \texttt{last.pt}. AUG\_ON reuses the three base runs. The runner contract fixes model, per-policy data and training settings, and disables HSV, spatial transforms, mosaic and mixes for AUG\_OFF. The native AUG\_OFF arguments, complete freeze and per-class files require further verification.
+The same 372 occurrences and 983 objects were used to compare three policies with and without training augmentation. Each evaluation uses epoch-50 \texttt{last.pt}. AUG\_ON reuses the three base runs. AUG\_OFF is specified to disable colour, spatial and mixing transforms. The protocol holds model, data within policy and training settings fixed. The complete split freeze, original AUG\_OFF settings and results by class still require verification.
 
 Test inference uses 640-pixel inputs, no augmentation, AP confidence floor 0.001, per-class NMS at IoU 0.7 and at most 300 detections. Test Precision $P=TP/(TP+FP)$ and Recall $R=TP/(TP+FN)$ use confidence $\geq 0.25$ and matching IoU 0.50, then average across classes. AP uses 101 points. mAP@50 uses IoU 0.50 and mAP@50--95 also averages IoUs 0.50--0.95. The historical macro includes Vehicles, Buildings, Roads, Rivers and ID 4 labelled SDZI. The shared macro retains Vehicles and Buildings after common NMS. Cleaning and panoptic taxonomies require explicit mappings.
 
@@ -71,5 +71,5 @@ Test & 26 & 167 & 3 & 115 & 49 & 536 & 225 & 79 & 41 & 29 \\
 \end{tabular}
 \end{table}
 
-The 6,088 boxes belong to the cleaning population. Matching Laura's 167-image test to these memberships requires run-level receipts. Denoised is separate from the OE4 test. Incomplete annotations prevented admission of the HUD-removed delivery for YOLO training.
+The 6,088 boxes belong to the cleaning population. Whether Laura's 167-image test contains these same images remains unverified. The Denoised candidate is separate from the OE4 test. The annotation coverage of the HUD-removed delivery was insufficient for YOLO training.
 \label{jorge:results:end}
