@@ -1,11 +1,7 @@
 % Jorge Eduardo Solórzano Díaz. Translation of the Rev03 conclusions and limits.
 \subsubsection{Group-based dataset splitting}
 \label{jorge:discussion:start}
-The characterisation (OE1) found exact copies in training for 53.27\% of historical validation images and 37.90\% of historical test images. Using one representation per exact content prevented repeated copies from inflating the similarity analysis. Bhattacharyya distance provided a complementary measure of intensity. Establishing physical sequence identity requires separate evidence.
+Using one embedding per exact content avoids giving copies undue weight in the analysis. Cosine similarity and the intensity diagnostic explain different aspects of visual dependence. Verified lineage is needed to identify physical sequences. The fixed-test comparison limits the influence of exact protected copies in development. Its design retains the effects of retrospective C10 selection and the different composition of the development splits.
 
-The clustering comparison (OE2) and split construction (OE3) produced a reproducible method based on indivisible groups. In fixed-test development, C10 reduced training--validation crossings among the 74 extreme pairs from 57 to zero for DINOv2 and from 41 to zero for CLIP. The MILP balances occurrence counts, classes, and empty annotations. Feasibility establishes an admissible assignment. Optimality and temporal independence require separate evidence.
-
-For OE4, the six configurations share the same internal test population. With augmentation, C10 increased five-class recall relative to the other policies and achieved lower mAP@50 than the historical policy. The composition and balance of the development sets also affect this comparison. The effect of leakage cannot be isolated. Retrospective and transductive selection, a single detector seed and the absence of linked confidence intervals limit the results to descriptive interpretation. The proposed group-based splitting strategy improves control and traceability of evaluation conditions by reducing specific forms of cross-split visual dependence. Complete temporal independence and universally superior detection performance remain unestablished.
-
-OE5 documented interfaces and established partial compatibility. The Denoised candidate applies the scheme to a separate population. Instance decoding, panoptic fusion, and complete end-to-end validation remain pending.
+The detector comparisons use one seed and lack linked confidence intervals. They describe the internal comparison. Further evidence is needed to attribute differences to leakage, assess performance on independent videos and verify the integrated system.
 \label{jorge:discussion:end}
