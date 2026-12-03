@@ -299,7 +299,7 @@ All classes & 0.264 & 0.283 & \textbf{0.304} & \textbf{0.268} & 0.239 & 0.233 \\
 \label{fig:yolo}
 \end{figure}
 
-The paired differences by class (\fref{tab:yolo_paired_class}) show which of these changes are larger than the variation of the test set. Removing the HUD raises building by 14.8 points and lowers river by 24.1 points with warm restart. Denoising lowers building by 5.4 and 13.2 points in the two configurations, and these are the only significant changes caused by denoising. The gains of vehicle and heavy machinery are large, but with only 79 and 41 instances their intervals are wide; against the original version, the full pipeline raises heavy machinery significantly with heavy augmentation (9.8 points, interval from 2.8 to 26.2), road with heavy augmentation (8.8 points, from 0.6 to 24.2) and vehicle with warm restart (22.8 points, from 8.3 to 30.0), and it lowers river with warm restart (34.5 points, from 15.8 to 53.2).
+The paired differences by class (\fref{tab:yolo_paired_class}) show which of these changes are larger than the variation of the test set. Removing the HUD raises building by 14.8 points and lowers river by 24.1 points with warm restart. Denoising lowers building by 5.4 and 13.2 points in the two configurations, and these are the only significant changes caused by denoising. The gains of vehicle and heavy machinery are large, but with only 79 and 41 instances their intervals are wide; against the original version, the full pipeline raises heavy machinery significantly with heavy augmentation (9.8 points, interval from 2.8 to 26.2), road with heavy augmentation (8.8 points, from 0.6 to 24.2) and vehicle with warm restart (22.8 points, from 8.3 to 30.0), and it lowers river with warm restart (34.5 points, from 15.8 to 53.2). In mAP@50 by class, the only change caused by denoising whose interval does not contain zero is vehicle with heavy augmentation, which rises 8.6 points (from 2.8 to 14.6); the other classes change between $-7.1$ and $+3.1$ points with heavy augmentation and between $-9.5$ and $+4.1$ points with warm restart, all with intervals that contain zero. \pendiente{versions with HUD and denoising, and with median filter and CLAHE (job yolo\_conhud), and mean and standard deviation over the seeds 0, 1 and 2 (job yolo\_semillas)}
 
 \begin{table}[!htbp]
 \centering
@@ -330,7 +330,7 @@ River & +3.5 [$-$10.8, +24.6] & \textbf{$-$24.1 [$-$45.2, $-$7.1]} & $-$10.3 [$-
 \label{fig:yolo_examples}
 \end{figure}
 
-Finally, \fref{tab:paper} compares the original version with the results published for these videos. The previous works report a recall between 0.64 and 0.68 and a mAP@50 between 0.72 and 0.74, while the original version of this work reaches a recall between 0.45 and 0.53 and a mAP@50 between 0.50 and 0.54. The same detector, with the model and hyperparameters of the IET manuscript, trained with the 1,657 images and the historical split available for this project gives a recall of 0.296 and a mAP@50 of 0.246 with heavy augmentation, and a recall of 0.513 and a mAP@50 of 0.476 with warm restart. With heavy augmentation, the training stopped at epoch 47 because the validation mAP did not improve for 20 epochs.
+Finally, \fref{tab:paper} compares the original version with the results published for these videos. The previous works report a recall between 0.64 and 0.68 and a mAP@50 between 0.72 and 0.74, while the original version of this work reaches a recall between 0.45 and 0.53 and a mAP@50 between 0.50 and 0.54. The same detector, with the model and hyperparameters of the IET manuscript, trained with the 1,657 images and the historical split available for this project gives a recall of 0.296 and a mAP@50 of 0.246 with heavy augmentation, and a recall of 0.513 and a mAP@50 of 0.476 with warm restart. With heavy augmentation, the training stopped at epoch 47 because the validation mAP did not improve for 20 epochs. With the exact data and split of the IET manuscript, the same detector reaches a mAP@50 between 0.707 and 0.721 and a recall between 0.669 and 0.711, between 1.8 and 4.1 points of mAP@50 below the value published for each setting.
 
 \begin{table}[!htbp]
 \centering
@@ -346,14 +346,22 @@ Acosta-Bernal et al.~\cite{acosta2025eyes}, YOLOv11 with median and CLAHE & 236 
 Previous work (IET manuscript), warm restart, full pipeline & 175 & 0.829 & 0.661 & 0.743 \\
 Previous work (IET manuscript), heavy aug., full pipeline & 175 & 0.817 & 0.678 & 0.737 \\
 Previous work (IET manuscript), heavy aug., no preprocessing or external augmentation & 175 & 0.845 & 0.641 & 0.744 \\
+Previous work (IET manuscript), warm restart, no preprocessing or external augmentation & 175 & 0.829 & 0.696 & 0.761 \\
 \midrule
 This work, historical split, heavy aug. & 372 & 0.410 & 0.296 & 0.246 \\
 This work, historical split, warm restart & 372 & 0.603 & 0.513 & 0.476 \\
 This work, leakage-free split, original, heavy aug. & 167 & 0.503 & 0.530 & 0.500 \\
 This work, leakage-free split, original, warm restart & 167 & 0.700 & 0.449 & 0.536 \\
+\midrule
+This work, exact split of the IET manuscript, heavy aug., no preprocessing or external augmentation & 175 & 0.753 & 0.686 & 0.714 \\
+This work, exact split, warm restart, no preprocessing or external augmentation & 175 & 0.794 & 0.683 & 0.720 \\
+This work, exact split, heavy aug., external augmentation only & 175 & 0.840 & 0.670 & 0.713 \\
+This work, exact split, warm restart, external augmentation only & 175 & \multicolumn{3}{c}{\pendiente{job 849046}} \\
+This work, exact split, heavy aug., full pipeline & 175 & 0.775 & 0.711 & 0.721 \\
+This work, exact split, warm restart, full pipeline & 175 & 0.826 & 0.669 & 0.707 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsubsection{Limitations}
-These results have five limitations. First, each dominant regime covers most of one video, so with three videos the effect of the regime cannot be separated from the effect of the video. Second, the HUD measure counts how much HUD colour remains, but it does not prove that the fill is correct; where the HUD covered the ground during the whole window, ProPainter generates plausible content, and the visual inspection only partly controls this. Third, the Frame2Frame used here is an adaptation and does not reproduce every detail of the original training scheme. Fourth, each method used the hyperparameters of its paper with the same training budget, without tuning per method, and the detector was trained once per configuration, so the intervals only capture the variation of the test set and not the variation between trainings. Finally, the inpainting takes hours per video, so the pipeline is a tool for analysis after the flight and does not run in real time.
+These results have five limitations. First, each dominant regime covers most of one video, so with three videos the effect of the regime cannot be separated from the effect of the video. Second, the HUD measure counts how much HUD colour remains, but it does not prove that the fill is correct; where the HUD covered the ground during the whole window, ProPainter generates plausible content, and the visual inspection only partly controls this. Third, the Frame2Frame used here is an adaptation and does not reproduce every detail of the original training scheme. Fourth, each method used the hyperparameters of its paper with the same training budget, without tuning per method, and the detector was trained once per configuration, so the intervals only capture the variation of the test set and not the variation between trainings; two more seeds were trained to measure it \pendiente{results of job yolo\_semillas}. Finally, the inpainting takes hours per video, so the pipeline is a tool for analysis after the flight and does not run in real time.
