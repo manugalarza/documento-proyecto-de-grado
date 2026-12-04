@@ -301,7 +301,7 @@ All classes & 0.264 & 0.283 & \textbf{0.304} & \textbf{0.268} & 0.239 & 0.233 \\
 
 The paired differences by class (\fref{tab:yolo_paired_class}) show which of these changes are larger than the variation of the test set. Removing the HUD raises building by 14.8 points and lowers river by 24.1 points with warm restart. Denoising lowers building by 5.4 and 13.2 points in the two configurations, and these are the only significant changes caused by denoising. The gains of vehicle and heavy machinery are large, but with only 79 and 41 instances their intervals are wide; against the original version, the full pipeline raises heavy machinery significantly with heavy augmentation (9.8 points, interval from 2.8 to 26.2), road with heavy augmentation (8.8 points, from 0.6 to 24.2) and vehicle with warm restart (22.8 points, from 8.3 to 30.0), and it lowers river with warm restart (34.5 points, from 15.8 to 53.2). In mAP@50 by class, the only change caused by denoising whose interval does not contain zero is vehicle with heavy augmentation, which rises 8.6 points (from 2.8 to 14.6); the other classes change between $-7.1$ and $+3.1$ points with heavy augmentation and between $-9.5$ and $+4.1$ points with warm restart, all with intervals that contain zero.
 
-\Fref{tab:yolo_extra} and \Fref{tab:yolo_paired_extra} add the two other versions. Denoising the original images without removing the HUD does not improve detection: mAP@50 changes $+2.0$ points with heavy augmentation and $-5.1$ points with warm restart, neither significant, and with heavy augmentation it lowers the recall of heavy machinery by 29.3 points (interval from $-41.0$ to $-0.2$). With heavy augmentation, removing the HUD from the denoised images adds 7.8 points of mAP@50 (from 2.9 to 12.5), 18.7 points for heavy machinery and 10.9 points for vehicle, so in that configuration the gain of the full pipeline needs both steps. The median filter and CLAHE of the previous work raise the mAP@50 of the original version by 5.8 points with heavy augmentation (from 1.3 to 9.5) and by 2.7 points with warm restart, which is not significant. Against that preprocessing, the full pipeline of this work is 4.1 points of mAP@50 better with heavy augmentation, with a gain of 12.7 points of vehicle recall (from 3.5 to 24.5), and 8.9 points worse with warm restart, mostly because of river, whose mAP@50 falls 37.6 points. \pendiente{mean and standard deviation over the seeds 0, 1 and 2 (job yolo\_semillas)}
+\Fref{tab:yolo_extra} and \Fref{tab:yolo_paired_extra} add the two other versions. Denoising the original images without removing the HUD does not improve detection: mAP@50 changes $+2.0$ points with heavy augmentation and $-5.1$ points with warm restart, neither significant, and with heavy augmentation it lowers the recall of heavy machinery by 29.3 points (interval from $-41.0$ to $-0.2$). With heavy augmentation, removing the HUD from the denoised images adds 7.8 points of mAP@50 (from 2.9 to 12.5), 18.7 points for heavy machinery and 10.9 points for vehicle, so in that configuration the gain of the full pipeline needs both steps. The median filter and CLAHE of the previous work raise the mAP@50 of the original version by 5.8 points with heavy augmentation (from 1.3 to 9.5) and by 2.7 points with warm restart, which is not significant. Against that preprocessing, the full pipeline of this work is 4.1 points of mAP@50 better with heavy augmentation, with a gain of 12.7 points of vehicle recall (from 3.5 to 24.5), and 8.9 points worse with warm restart, mostly because of river, whose mAP@50 falls 37.6 points. All these differences come from one training per version; \fref{sec:cleaning_seeds} repeats them with two more seeds.
 
 \begin{table}[!htbp]
 \centering
@@ -416,5 +416,34 @@ This work, without the fourth flight, warm restart, full pipeline & 48 & 0.651 &
 \end{tabular}
 \end{table}
 
+\subsubsection{Variation between trainings}
+\label{sec:cleaning_seeds}
+The five versions were trained again with the seeds 1 and 2 (\fref{tab:yolo_seeds}). The variation between trainings is as large as the differences between versions: the standard deviation of the mAP@50 over the three seeds is between 1.5 and 6.2 points, and the same version can move up to 12 points from one seed to another. The means of the five versions lie between 0.525 and 0.548 with heavy augmentation and between 0.490 and 0.544 with warm restart, and for most comparisons the sign of the difference changes between seeds. With seed 0, for example, denoising raised the vehicle mAP@50 by 8.2 points with heavy augmentation, but it lowered it by 19.6 and 3.6 points with the seeds 1 and 2. Only a few changes keep their sign in the six trainings, that is, three seeds and two configurations. Removing the HUD raises the mAP@50 of vehicle in all of them, by 3.2 to 7.9 points, and the median filter and CLAHE raise it by 2.9 to 10.1 points. Denoising after removing the HUD raises the mAP@50 over all classes in only one of the six trainings, with means of $-1.8$ and $-5.4$ points, and it changes recall by $-2.9$ and $-2.7$ points on average, within the target of $\pm 5$ points.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Detection over all classes on the test set (167 images), mean $\pm$ standard deviation over three trainings with the seeds 0, 1 and 2.}
+\label{tab:yolo_seeds}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Configuration} & \textbf{Version} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP@50} & \textbf{mAP@50-95} \\
+\midrule
+\multirow{5}{*}{Heavy aug.} & Original & 0.560 $\pm$ 0.052 & 0.524 $\pm$ 0.038 & 0.525 $\pm$ 0.028 & 0.261 $\pm$ 0.005 \\
+ & No-HUD & 0.621 $\pm$ 0.059 & 0.535 $\pm$ 0.036 & 0.548 $\pm$ 0.040 & 0.267 $\pm$ 0.014 \\
+ & Denoised & 0.608 $\pm$ 0.082 & 0.506 $\pm$ 0.065 & 0.530 $\pm$ 0.062 & 0.271 $\pm$ 0.033 \\
+ & Denoised with HUD & 0.620 $\pm$ 0.041 & 0.477 $\pm$ 0.010 & 0.530 $\pm$ 0.036 & 0.268 $\pm$ 0.013 \\
+ & Median + CLAHE & 0.613 $\pm$ 0.021 & 0.515 $\pm$ 0.029 & 0.546 $\pm$ 0.029 & 0.270 $\pm$ 0.013 \\
+\midrule
+\multirow{5}{*}{Warm restart} & Original & 0.603 $\pm$ 0.085 & 0.503 $\pm$ 0.046 & 0.519 $\pm$ 0.015 & 0.255 $\pm$ 0.012 \\
+ & No-HUD & 0.648 $\pm$ 0.073 & 0.518 $\pm$ 0.025 & 0.544 $\pm$ 0.061 & 0.273 $\pm$ 0.031 \\
+ & Denoised & 0.576 $\pm$ 0.026 & 0.490 $\pm$ 0.025 & 0.490 $\pm$ 0.035 & 0.242 $\pm$ 0.023 \\
+ & Denoised with HUD & 0.609 $\pm$ 0.065 & 0.539 $\pm$ 0.020 & 0.540 $\pm$ 0.049 & 0.272 $\pm$ 0.029 \\
+ & Median + CLAHE & 0.600 $\pm$ 0.079 & 0.520 $\pm$ 0.028 & 0.526 $\pm$ 0.027 & 0.261 $\pm$ 0.017 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
 \subsubsection{Limitations}
-These results have five limitations. First, each dominant regime covers most of one video, so with three videos the effect of the regime cannot be separated from the effect of the video. Second, the HUD measure counts how much HUD colour remains, but it does not prove that the fill is correct; where the HUD covered the ground during the whole window, ProPainter generates plausible content, and the visual inspection only partly controls this. Third, the Frame2Frame used here is an adaptation and does not reproduce every detail of the original training scheme. Fourth, each method used the hyperparameters of its paper with the same training budget, without tuning per method, and the detector was trained once per configuration, so the intervals only capture the variation of the test set and not the variation between trainings; two more seeds were trained to measure it \pendiente{results of job yolo\_semillas}. Finally, the inpainting takes hours per video, so the pipeline is a tool for analysis after the flight and does not run in real time.
+These results have five limitations. First, each dominant regime covers most of one video, so with three videos the effect of the regime cannot be separated from the effect of the video. Second, the HUD measure counts how much HUD colour remains, but it does not prove that the fill is correct; where the HUD covered the ground during the whole window, ProPainter generates plausible content, and the visual inspection only partly controls this. Third, the Frame2Frame used here is an adaptation and does not reproduce every detail of the original training scheme. Fourth, each method used the hyperparameters of its paper with the same training budget, without tuning per method, and the bootstrap intervals only capture the variation of the test set; the three seeds of \fref{tab:yolo_seeds} show that the variation between trainings is as large as the differences between versions, so measuring effects of a few points would need a larger test set or more trainings. Finally, the inpainting takes hours per video, so the pipeline is a tool for analysis after the flight and does not run in real time.
