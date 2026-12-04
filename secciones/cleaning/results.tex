@@ -330,7 +330,7 @@ River & +3.5 [$-$10.8, +24.6] & \textbf{$-$24.1 [$-$45.2, $-$7.1]} & $-$10.3 [$-
 \label{fig:yolo_examples}
 \end{figure}
 
-Finally, \fref{tab:paper} compares the original version with the results published for these videos. The previous works report a recall between 0.64 and 0.68 and a mAP@50 between 0.72 and 0.74, while the original version of this work reaches a recall between 0.45 and 0.53 and a mAP@50 between 0.50 and 0.54. The same detector, with the model and hyperparameters of the IET manuscript, trained with the 1,657 images and the historical split available for this project gives a recall of 0.296 and a mAP@50 of 0.246 with heavy augmentation, and a recall of 0.513 and a mAP@50 of 0.476 with warm restart. With heavy augmentation, the training stopped at epoch 47 because the validation mAP did not improve for 20 epochs. With the exact data and split of the IET manuscript, the same detector reaches a mAP@50 between 0.707 and 0.721 and a recall between 0.669 and 0.711, between 1.8 and 4.1 points of mAP@50 below the value published for each setting.
+Finally, \fref{tab:paper} compares the original version with the results published for these videos. The previous works report a recall between 0.64 and 0.68 and a mAP@50 between 0.72 and 0.74, while the original version of this work reaches a recall between 0.45 and 0.53 and a mAP@50 between 0.50 and 0.54. The same detector, with the model and hyperparameters of the IET manuscript, trained with the 1,657 images and the historical split available for this project gives a recall of 0.296 and a mAP@50 of 0.246 with heavy augmentation, and a recall of 0.513 and a mAP@50 of 0.476 with warm restart. With heavy augmentation, the training stopped at epoch 47 because the validation mAP did not improve for 20 epochs. With the exact data and split of the IET manuscript, the same detector reaches a mAP@50 between 0.694 and 0.721 and a recall between 0.635 and 0.711, between 1.8 and 4.1 points of mAP@50 below the value published for each setting. After removing the images of the fourth flight from the same split, the mAP@50 falls to between 0.567 and 0.594 on the 48 remaining test images.
 
 \begin{table}[!htbp]
 \centering
@@ -356,9 +356,16 @@ This work, leakage-free split, original, warm restart & 167 & 0.700 & 0.449 & 0.
 This work, exact split of the IET manuscript, heavy aug., no preprocessing or external augmentation & 175 & 0.753 & 0.686 & 0.714 \\
 This work, exact split, warm restart, no preprocessing or external augmentation & 175 & 0.794 & 0.683 & 0.720 \\
 This work, exact split, heavy aug., external augmentation only & 175 & 0.840 & 0.670 & 0.713 \\
-This work, exact split, warm restart, external augmentation only & 175 & \multicolumn{3}{c}{\pendiente{job 849046}} \\
+This work, exact split, warm restart, external augmentation only & 175 & 0.832 & 0.635 & 0.694 \\
 This work, exact split, heavy aug., full pipeline & 175 & 0.775 & 0.711 & 0.721 \\
 This work, exact split, warm restart, full pipeline & 175 & 0.826 & 0.669 & 0.707 \\
+\midrule
+This work, exact split without the fourth flight, heavy aug., no preprocessing or external augmentation & 48 & 0.588 & 0.590 & 0.573 \\
+This work, without the fourth flight, warm restart, no preprocessing or external augmentation & 48 & \multicolumn{3}{c}{\pendiente{rerun}} \\
+This work, without the fourth flight, heavy aug., external augmentation only & 48 & 0.740 & 0.551 & 0.584 \\
+This work, without the fourth flight, warm restart, external augmentation only & 48 & 0.572 & 0.537 & 0.571 \\
+This work, without the fourth flight, heavy aug., full pipeline & 48 & 0.586 & 0.561 & 0.567 \\
+This work, without the fourth flight, warm restart, full pipeline & 48 & 0.651 & 0.562 & 0.594 \\
 \bottomrule
 \end{tabular}
 \end{table}
