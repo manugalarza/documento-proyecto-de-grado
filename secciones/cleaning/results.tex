@@ -445,5 +445,33 @@ The five versions were trained again with the seeds 1 and 2 (\fref{tab:yolo_seed
 \end{table}
 
 
+\subsubsection{Combination with the preprocessing of the previous work}
+Four more versions combine the cleaning with the median filter and CLAHE (\fref{tab:yolo_ablation}): the preprocessing applied after removing the HUD, with and without denoising; applied to the version denoised with HUD; and applied before denoising, which required retraining the three denoising models on preprocessed frames. Each of these versions was trained once, so their differences must be read against the variation between trainings of \fref{tab:yolo_seeds}. With seed 0, the nine versions reach a mAP@50 between 0.500 and 0.597 with heavy augmentation and between 0.475 and 0.574 with warm restart. Adding the median filter and CLAHE changes the mAP@50 of the no-HUD and denoised versions by $-0.0$ and $-2.1$ points with heavy augmentation, and by $+10.2$ and $+10.0$ points with warm restart. With warm restart, however, the no-HUD version had in seed 0 its lowest value of the three seeds (0.475, against 0.590 and 0.566), so part of that gain comes from the reference; for the denoised version, whose three seeds lie between 0.465 and 0.530, the gain is larger than the variation between its trainings, but it was measured with one training and only with warm restart. Applying the preprocessing before denoising instead of after it lowers the mAP@50 by 5.6 points with heavy augmentation and by 2.7 points with warm restart, and it requires a new training of the denoisers.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Ablation of the cleaning steps and of the preprocessing of the previous work (median filter and CLAHE), with one training (seed 0) per version, over all classes of the test set (167 images). In the last version, the denoising models were retrained on frames that already had the median filter and CLAHE.}
+\label{tab:yolo_ablation}
+\begin{tabular}{lcc|cc}
+\toprule
+ & \multicolumn{2}{c|}{\textbf{Heavy augmentation}} & \multicolumn{2}{c}{\textbf{Warm restart}} \\
+\textbf{Version} & \textbf{Recall} & \textbf{mAP@50} & \textbf{Recall} & \textbf{mAP@50} \\
+\midrule
+Original & 0.530 & 0.500 & 0.449 & 0.536 \\
+Original + median/CLAHE & 0.525 & 0.555 & 0.537 & 0.557 \\
+Denoised with HUD & 0.480 & 0.519 & 0.539 & 0.485 \\
+Denoised with HUD + median/CLAHE & 0.524 & 0.553 & 0.539 & 0.548 \\
+\midrule
+No-HUD & 0.575 & 0.584 & 0.489 & 0.475 \\
+No-HUD + median/CLAHE & 0.528 & 0.583 & 0.493 & 0.574 \\
+Denoised & 0.555 & 0.597 & 0.476 & 0.475 \\
+Denoised + median/CLAHE & 0.576 & 0.576 & 0.547 & 0.569 \\
+No-HUD + median/CLAHE, then denoised & 0.498 & 0.521 & 0.516 & 0.546 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
 \subsubsection{Limitations}
 These results have five limitations. First, each dominant regime covers most of one video, so with three videos the effect of the regime cannot be separated from the effect of the video. Second, the HUD measure counts how much HUD colour remains, but it does not prove that the fill is correct; where the HUD covered the ground during the whole window, ProPainter generates plausible content, and the visual inspection only partly controls this. In addition, some small HUD symbols survive the removal in a few frames, such as a green target cross that the operator places over an object of interest; in the visual check of the test images it remained over heavy machinery in the no-HUD and denoised versions, so the detector still sees part of the HUD exactly where it matters most. Third, the Frame2Frame used here is an adaptation and does not reproduce every detail of the original training scheme. Fourth, each method used the hyperparameters of its paper with the same training budget, without tuning per method, and the bootstrap intervals only capture the variation of the test set; the three seeds of \fref{tab:yolo_seeds} show that the variation between trainings is as large as the differences between versions, so measuring effects of a few points would need a larger test set or more trainings. Finally, the inpainting takes hours per video, so the pipeline is a tool for analysis after the flight and does not run in real time.
