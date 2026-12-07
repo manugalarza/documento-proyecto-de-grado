@@ -18,6 +18,22 @@
 \captionsetup{font={small,it},labelfont={small,it,bf},labelsep=period,justification=raggedright,singlelinecheck=false}
 \hypersetup{hidelinks}
 
+% Section references show the number and the title, e.g. "Section 5.2 (HUD and noise cleaning)".
+% Other references (figures, tables) keep the plain fancyref format.
+\NewCommandCopy{\numberedFref}{\Fref}
+\NewCommandCopy{\numberedfref}{\fref}
+\ExplSyntaxOn
+\RenewDocumentCommand{\Fref}{o m}
+  { \regex_match:nnTF { \A sec: } {#2}
+      { \numberedFref{#2}~(\nameref{#2}) }
+      { \IfNoValueTF{#1}{\numberedFref{#2}}{\numberedFref[#1]{#2}} } }
+\RenewDocumentCommand{\fref}{o m}
+  { \regex_match:nnTF { \A sec: } {#2}
+      { \numberedfref{#2}~(\nameref{#2}) }
+      { \IfNoValueTF{#1}{\numberedfref{#2}}{\numberedfref[#1]{#2}} } }
+\ExplSyntaxOff
+
+
 
 % Visible marker for open items. Search for "\pendiente" to list everything still missing.
 \newcommand{\pendiente}[1]{\textcolor{red}{[Pending: #1]}}

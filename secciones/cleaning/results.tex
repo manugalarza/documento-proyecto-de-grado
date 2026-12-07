@@ -299,7 +299,53 @@ All classes & 0.264 & 0.283 & \textbf{0.304} & \textbf{0.268} & 0.239 & 0.233 \\
 \label{fig:yolo}
 \end{figure}
 
-The paired differences by class (\fref{tab:yolo_paired_class}) show which of these changes are larger than the variation of the test set. Removing the HUD raises building by 14.8 points and lowers river by 24.1 points with warm restart. Denoising lowers building by 5.4 and 13.2 points in the two configurations, and these are the only significant changes caused by denoising. The gains of vehicle and heavy machinery are large, but with only 79 and 41 instances their intervals are wide; against the original version, the full pipeline raises heavy machinery significantly with heavy augmentation (9.8 points, interval from 2.8 to 26.2), road with heavy augmentation (8.8 points, from 0.6 to 24.2) and vehicle with warm restart (22.8 points, from 8.3 to 30.0), and it lowers river with warm restart (34.5 points, from 15.8 to 53.2).
+The paired differences by class (\fref{tab:yolo_paired_class}) show which of these changes are larger than the variation of the test set. Removing the HUD raises building by 14.8 points and lowers river by 24.1 points with warm restart. Denoising lowers building by 5.4 and 13.2 points in the two configurations, and these are the only significant changes caused by denoising. The gains of vehicle and heavy machinery are large, but with only 79 and 41 instances their intervals are wide; against the original version, the full pipeline raises heavy machinery significantly with heavy augmentation (9.8 points, interval from 2.8 to 26.2), road with heavy augmentation (8.8 points, from 0.6 to 24.2) and vehicle with warm restart (22.8 points, from 8.3 to 30.0), and it lowers river with warm restart (34.5 points, from 15.8 to 53.2). In mAP@50 by class, the only change caused by denoising whose interval does not contain zero is vehicle with heavy augmentation, which rises 8.6 points (from 2.8 to 14.6); the other classes change between $-7.1$ and $+3.1$ points with heavy augmentation and between $-9.5$ and $+4.1$ points with warm restart, all with intervals that contain zero.
+
+\Fref{tab:yolo_extra} and \Fref{tab:yolo_paired_extra} add the two other versions. Denoising the original images without removing the HUD does not improve detection: mAP@50 changes $+2.0$ points with heavy augmentation and $-5.1$ points with warm restart, neither significant, and with heavy augmentation it lowers the recall of heavy machinery by 29.3 points (interval from $-41.0$ to $-0.2$). With heavy augmentation, removing the HUD from the denoised images adds 7.8 points of mAP@50 (from 2.9 to 12.5), 18.7 points for heavy machinery and 10.9 points for vehicle, so in that configuration the gain of the full pipeline needs both steps. The median filter and CLAHE of the previous work raise the mAP@50 of the original version by 5.8 points with heavy augmentation (from 1.3 to 9.5) and by 2.7 points with warm restart, which is not significant. Against that preprocessing, the full pipeline of this work is 4.1 points of mAP@50 better with heavy augmentation, with a gain of 12.7 points of vehicle recall (from 3.5 to 24.5), and 8.9 points worse with warm restart, mostly because of river, whose mAP@50 falls 37.6 points. All these differences come from one training per version; Section~\ref{sec:cleaning_seeds} repeats them with two more seeds.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Detection over all classes on the test set (167 images) for the two additional versions: the original images denoised without removing the HUD, and the original images with the median filter and CLAHE of the previous work.}
+\label{tab:yolo_extra}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Configuration} & \textbf{Version} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP@50} & \textbf{mAP@50-95} \\
+\midrule
+\multirow{2}{*}{Heavy aug.} & Denoised with HUD & 0.618 & 0.480 & 0.519 & 0.258 \\
+ & Median + CLAHE & 0.601 & 0.525 & 0.555 & 0.276 \\
+\midrule
+\multirow{2}{*}{Warm restart} & Denoised with HUD & 0.534 & 0.539 & 0.485 & 0.240 \\
+ & Median + CLAHE & 0.645 & 0.537 & 0.557 & 0.280 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Paired differences over all classes involving the two additional versions, in points, with the 95\% bootstrap interval. Differences whose interval does not contain zero are in bold.}
+\label{tab:yolo_paired_extra}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Comparison} & \textbf{Configuration} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP@50} & \textbf{mAP@50-95} \\
+\midrule
+Denoised with HUD $-$ original & Heavy aug. & +11.5 [$-$5.4, +18.6] & $-$5.1 [$-$9.8, +9.5] & +2.0 [$-$2.1, +6.6] & $-$0.8 [$-$3.7, +2.0] \\
+ & Warm restart & $-$16.6 [$-$21.5, +6.7] & +8.9 [$-$9.5, +16.1] & $-$5.1 [$-$10.0, +0.0] & $-$2.8 [$-$6.1, +0.5] \\
+\midrule
+Denoised $-$ denoised with HUD & Heavy aug. & +8.4 [$-$0.4, +20.6] & +7.6 [$-$2.3, +13.0] & \textbf{+7.8 [+2.9, +12.5]} & \textbf{+4.8 [+1.4, +8.1]} \\
+ & Warm restart & +1.5 [$-$10.8, +7.5] & $-$6.3 [$-$13.6, +6.9] & $-$1.1 [$-$5.4, +3.4] & $-$0.8 [$-$3.1, +1.7] \\
+\midrule
+Median + CLAHE $-$ original & Heavy aug. & +6.3 [$-$10.3, +18.1] & +3.7 [$-$6.7, +14.3] & \textbf{+5.8 [+1.3, +9.5]} & +1.2 [$-$1.7, +3.8] \\
+ & Warm restart & $-$5.5 [$-$15.6, +14.2] & +8.8 [$-$1.8, +17.6] & +2.7 [$-$1.6, +7.2] & +1.6 [$-$0.6, +4.2] \\
+\midrule
+Denoised $-$ median + CLAHE & Heavy aug. & +13.6 [$-$0.6, +20.1] & $-$1.1 [$-$5.4, +10.3] & \textbf{+4.1 [+0.6, +8.6]} & \textbf{+2.8 [+0.5, +5.5]} \\
+ & Warm restart & $-$9.6 [$-$18.6, +1.7] & \textbf{$-$6.2 [$-$14.7, $-$0.5]} & \textbf{$-$8.9 [$-$13.5, $-$3.7]} & \textbf{$-$5.1 [$-$8.0, $-$2.3]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 
 \begin{table}[!htbp]
 \centering
@@ -330,7 +376,7 @@ River & +3.5 [$-$10.8, +24.6] & \textbf{$-$24.1 [$-$45.2, $-$7.1]} & $-$10.3 [$-
 \label{fig:yolo_examples}
 \end{figure}
 
-Finally, \fref{tab:paper} compares the original version with the results published for these videos. The previous works report a recall between 0.64 and 0.68 and a mAP@50 between 0.72 and 0.74, while the original version of this work reaches a recall between 0.45 and 0.53 and a mAP@50 between 0.50 and 0.54. The same detector trained with the 1,657 images of the previous work and their historical split gives a recall of 0.296 and a mAP@50 of 0.246 with heavy augmentation, and a recall of 0.513 and a mAP@50 of 0.476 with warm restart. With heavy augmentation, the training stopped at epoch 47 because the validation mAP did not improve for 20 epochs.
+Finally, \fref{tab:paper} compares the original version with the results published for these videos. The previous works report a recall between 0.64 and 0.68 and a mAP@50 between 0.72 and 0.74, while the original version of this work reaches a recall between 0.45 and 0.53 and a mAP@50 between 0.50 and 0.54. The same detector, with the model and hyperparameters of the IET manuscript, trained with the 1,657 images and the historical split available for this project gives a recall of 0.296 and a mAP@50 of 0.246 with heavy augmentation, and a recall of 0.513 and a mAP@50 of 0.476 with warm restart. With heavy augmentation, the training stopped at epoch 47 because the validation mAP did not improve for 20 epochs. With the exact data and split of the IET manuscript, the same detector reaches a mAP@50 between 0.694 and 0.721 and a recall between 0.635 and 0.711, between 1.8 and 4.1 points of mAP@50 below the value published for each setting. After removing the images of the fourth flight from the same split, the mAP@50 falls to between 0.459 and 0.594 on the 48 remaining test images.
 
 \begin{table}[!htbp]
 \centering
@@ -346,14 +392,86 @@ Acosta-Bernal et al.~\cite{acosta2025eyes}, YOLOv11 with median and CLAHE & 236 
 Previous work (IET manuscript), warm restart, full pipeline & 175 & 0.829 & 0.661 & 0.743 \\
 Previous work (IET manuscript), heavy aug., full pipeline & 175 & 0.817 & 0.678 & 0.737 \\
 Previous work (IET manuscript), heavy aug., no preprocessing or external augmentation & 175 & 0.845 & 0.641 & 0.744 \\
+Previous work (IET manuscript), warm restart, no preprocessing or external augmentation & 175 & 0.829 & 0.696 & 0.761 \\
 \midrule
 This work, historical split, heavy aug. & 372 & 0.410 & 0.296 & 0.246 \\
 This work, historical split, warm restart & 372 & 0.603 & 0.513 & 0.476 \\
 This work, leakage-free split, original, heavy aug. & 167 & 0.503 & 0.530 & 0.500 \\
 This work, leakage-free split, original, warm restart & 167 & 0.700 & 0.449 & 0.536 \\
+\midrule
+This work, exact split of the IET manuscript, heavy aug., no preprocessing or external augmentation & 175 & 0.753 & 0.686 & 0.714 \\
+This work, exact split, warm restart, no preprocessing or external augmentation & 175 & 0.794 & 0.683 & 0.720 \\
+This work, exact split, heavy aug., external augmentation only & 175 & 0.840 & 0.670 & 0.713 \\
+This work, exact split, warm restart, external augmentation only & 175 & 0.832 & 0.635 & 0.694 \\
+This work, exact split, heavy aug., full pipeline & 175 & 0.775 & 0.711 & 0.721 \\
+This work, exact split, warm restart, full pipeline & 175 & 0.826 & 0.669 & 0.707 \\
+\midrule
+This work, exact split without the fourth flight, heavy aug., no preprocessing or external augmentation & 48 & 0.588 & 0.590 & 0.573 \\
+This work, without the fourth flight, warm restart, no preprocessing or external augmentation & 48 & 0.502 & 0.469 & 0.459 \\
+This work, without the fourth flight, heavy aug., external augmentation only & 48 & 0.740 & 0.551 & 0.584 \\
+This work, without the fourth flight, warm restart, external augmentation only & 48 & 0.572 & 0.537 & 0.571 \\
+This work, without the fourth flight, heavy aug., full pipeline & 48 & 0.586 & 0.561 & 0.567 \\
+This work, without the fourth flight, warm restart, full pipeline & 48 & 0.651 & 0.562 & 0.594 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\subsubsection{Variation between trainings}
+\label{sec:cleaning_seeds}
+The five versions were trained again with the seeds 1 and 2 (\fref{tab:yolo_seeds}). The variation between trainings is as large as the differences between versions: the standard deviation of the mAP@50 over the three seeds is between 1.5 and 6.2 points, and the same version can move up to 12 points from one seed to another. The means of the five versions lie between 0.525 and 0.548 with heavy augmentation and between 0.490 and 0.544 with warm restart, and for most comparisons the sign of the difference changes between seeds. With seed 0, for example, denoising raised the vehicle mAP@50 by 8.2 points with heavy augmentation, but it lowered it by 19.6 and 3.6 points with the seeds 1 and 2. Only a few changes keep their sign in the six trainings, that is, three seeds and two configurations. Removing the HUD raises the mAP@50 of vehicle in all of them, by 3.2 to 7.9 points, and the median filter and CLAHE raise it by 2.9 to 10.1 points. Denoising after removing the HUD raises the mAP@50 over all classes in only one of the six trainings, with means of $-1.8$ and $-5.4$ points, and it changes recall by $-2.9$ and $-2.7$ points on average, within the target of $\pm 5$ points.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Detection over all classes on the test set (167 images), mean $\pm$ standard deviation over three trainings with the seeds 0, 1 and 2.}
+\label{tab:yolo_seeds}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Configuration} & \textbf{Version} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP@50} & \textbf{mAP@50-95} \\
+\midrule
+\multirow{5}{*}{Heavy aug.} & Original & 0.560 $\pm$ 0.052 & 0.524 $\pm$ 0.038 & 0.525 $\pm$ 0.028 & 0.261 $\pm$ 0.005 \\
+ & No-HUD & 0.621 $\pm$ 0.059 & 0.535 $\pm$ 0.036 & 0.548 $\pm$ 0.040 & 0.267 $\pm$ 0.014 \\
+ & Denoised & 0.608 $\pm$ 0.082 & 0.506 $\pm$ 0.065 & 0.530 $\pm$ 0.062 & 0.271 $\pm$ 0.033 \\
+ & Denoised with HUD & 0.620 $\pm$ 0.041 & 0.477 $\pm$ 0.010 & 0.530 $\pm$ 0.036 & 0.268 $\pm$ 0.013 \\
+ & Median + CLAHE & 0.613 $\pm$ 0.021 & 0.515 $\pm$ 0.029 & 0.546 $\pm$ 0.029 & 0.270 $\pm$ 0.013 \\
+\midrule
+\multirow{5}{*}{Warm restart} & Original & 0.603 $\pm$ 0.085 & 0.503 $\pm$ 0.046 & 0.519 $\pm$ 0.015 & 0.255 $\pm$ 0.012 \\
+ & No-HUD & 0.648 $\pm$ 0.073 & 0.518 $\pm$ 0.025 & 0.544 $\pm$ 0.061 & 0.273 $\pm$ 0.031 \\
+ & Denoised & 0.576 $\pm$ 0.026 & 0.490 $\pm$ 0.025 & 0.490 $\pm$ 0.035 & 0.242 $\pm$ 0.023 \\
+ & Denoised with HUD & 0.609 $\pm$ 0.065 & 0.539 $\pm$ 0.020 & 0.540 $\pm$ 0.049 & 0.272 $\pm$ 0.029 \\
+ & Median + CLAHE & 0.600 $\pm$ 0.079 & 0.520 $\pm$ 0.028 & 0.526 $\pm$ 0.027 & 0.261 $\pm$ 0.017 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsubsection{Combination with the preprocessing of the previous work}
+Four more versions combine the cleaning with the median filter and CLAHE (\fref{tab:yolo_ablation}): the preprocessing applied after removing the HUD, with and without denoising; applied to the version denoised with HUD; and applied before denoising, which required retraining the three denoising models on preprocessed frames. Each of these versions was trained once, so their differences must be read against the variation between trainings of \fref{tab:yolo_seeds}. With seed 0, the nine versions reach a mAP@50 between 0.500 and 0.597 with heavy augmentation and between 0.475 and 0.574 with warm restart. Adding the median filter and CLAHE changes the mAP@50 of the no-HUD and denoised versions by $-0.0$ and $-2.1$ points with heavy augmentation, and by $+10.2$ and $+10.0$ points with warm restart. With warm restart, however, the no-HUD version had in seed 0 its lowest value of the three seeds (0.475, against 0.590 and 0.566), so part of that gain comes from the reference; for the denoised version, whose three seeds lie between 0.465 and 0.530, the gain is larger than the variation between its trainings, but it was measured with one training and only with warm restart. Applying the preprocessing before denoising instead of after it lowers the mAP@50 by 5.6 points with heavy augmentation and by 2.7 points with warm restart, and it requires a new training of the denoisers.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Ablation of the cleaning steps and of the preprocessing of the previous work (median filter and CLAHE), with one training (seed 0) per version, over all classes of the test set (167 images). In the last version, the denoising models were retrained on frames that already had the median filter and CLAHE.}
+\label{tab:yolo_ablation}
+\begin{tabular}{lcc|cc}
+\toprule
+ & \multicolumn{2}{c|}{\textbf{Heavy augmentation}} & \multicolumn{2}{c}{\textbf{Warm restart}} \\
+\textbf{Version} & \textbf{Recall} & \textbf{mAP@50} & \textbf{Recall} & \textbf{mAP@50} \\
+\midrule
+Original & 0.530 & 0.500 & 0.449 & 0.536 \\
+Original + median/CLAHE & 0.525 & 0.555 & 0.537 & 0.557 \\
+Denoised with HUD & 0.480 & 0.519 & 0.539 & 0.485 \\
+Denoised with HUD + median/CLAHE & 0.524 & 0.553 & 0.539 & 0.548 \\
+\midrule
+No-HUD & 0.575 & 0.584 & 0.489 & 0.475 \\
+No-HUD + median/CLAHE & 0.528 & 0.583 & 0.493 & 0.574 \\
+Denoised & 0.555 & 0.597 & 0.476 & 0.475 \\
+Denoised + median/CLAHE & 0.576 & 0.576 & 0.547 & 0.569 \\
+No-HUD + median/CLAHE, then denoised & 0.498 & 0.521 & 0.516 & 0.546 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
 \subsubsection{Limitations}
-These results have five limitations. First, each dominant regime covers most of one video, so with three videos the effect of the regime cannot be separated from the effect of the video. Second, the HUD measure counts how much HUD colour remains, but it does not prove that the fill is correct; where the HUD covered the ground during the whole window, ProPainter generates plausible content, and the visual inspection only partly controls this. Third, the Frame2Frame used here is an adaptation and does not reproduce every detail of the original training scheme. Fourth, each method used the hyperparameters of its paper with the same training budget, without tuning per method, and the detector was trained once per configuration, so the intervals only capture the variation of the test set and not the variation between trainings. Finally, the inpainting takes hours per video, so the pipeline is a tool for analysis after the flight and does not run in real time.
+These results have five limitations. First, each dominant regime covers most of one video, so with three videos the effect of the regime cannot be separated from the effect of the video. Second, the HUD measure counts how much HUD colour remains, but it does not prove that the fill is correct; where the HUD covered the ground during the whole window, ProPainter generates plausible content, and the visual inspection only partly controls this. In addition, some small HUD symbols survive the removal in a few frames, such as a green target cross that the operator places over an object of interest; in the visual check of the test images it remained over heavy machinery in the no-HUD and denoised versions, so the detector still sees part of the HUD exactly where it matters most. Third, the Frame2Frame used here is an adaptation and does not reproduce every detail of the original training scheme. Fourth, each method used the hyperparameters of its paper with the same training budget, without tuning per method, and the bootstrap intervals only capture the variation of the test set; the three seeds of \fref{tab:yolo_seeds} show that the variation between trainings is as large as the differences between versions, so measuring effects of a few points would need a larger test set or more trainings. Finally, the inpainting takes hours per video, so the pipeline is a tool for analysis after the flight and does not run in real time.
