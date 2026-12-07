@@ -17,4 +17,25 @@ Interface and variant audits assessed partial compatibility. In the audited tran
 
 The partitioning experiments report feasibility and detector metrics. Their records provide no measured end-to-end runtime on an admitted population.
 
-\pendiente{execution times of the panoptic stage, and how the full pipeline is run.}
+The panoptic stage receives a dataset version and its partition and runs in four steps: SAM produces the pseudo-masks of the training boxes, the model is trained, it is evaluated on validation, and it is evaluated on test. Each step is a Python script, and a PowerShell queue chains them for every condition and seed; a step that already finished is skipped, and an interrupted training resumes from its last saved epoch. All runs used a laptop with an NVIDIA GeForce RTX 5060 Laptop GPU. \fref{tab:pan_times} gives the measured times.
+
+\begin{table}[H]
+\centering
+\caption{Measured times of the panoptic stage on an RTX 5060 Laptop GPU. Training: 150 epochs, batch 8, input $576\times1024$. Inference: mean over 406 test frames (the first 10 discarded as warm-up), one frame at a time, from reading the image to the decoded panoptic output.}
+\label{tab:pan_times}
+\begin{tabular}{lr}
+\toprule
+\textbf{Step} & \textbf{Time} \\
+\midrule
+SAM pseudo-masks (ViT-B) & 0.3--0.4 s per frame; 4--6 min per dataset \\
+Training, ResNet-18 & $\approx$28 s per epoch; $\approx$1 h 10 min per run \\
+Training, ResNet-50 COCO & $\approx$76 s per epoch; $\approx$3 h 10 min per run \\
+Inference, ResNet-50 COCO & 74 ms per frame (13 frames/s) \\
+\quad reading and resizing & 13 ms \\
+\quad forward pass & 48 ms \\
+\quad decoding (regions and instances) & 14 ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Inference uses at most 744\,MB of GPU memory. At 13 frames per second the final model can process a recorded flight offline; real-time use was not evaluated.
