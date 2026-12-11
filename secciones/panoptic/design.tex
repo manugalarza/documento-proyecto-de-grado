@@ -28,7 +28,7 @@ The quantitative target of the proposal was a recall of at least 0.6 for SDZI. W
 
 \subsubsection{Data understanding and preparation}
 
-\paragraph{Categories.} Two \textit{stuff} categories are modelled, river and road, and three \textit{things} categories, vehicle, building and heavy machinery. Boxes that remain labelled as SDZI after the review are treated as an ignored region: their pixels count neither in the loss nor in the evaluation, instead of being forced to background. \Fref{tab:pan_classes} gives the number of boxes per class in the set used to train the final model, and \fref{fig:pan_classes} shows one example of each. The imbalance is strong, with about nine buildings for each machine, which conditions the choice of losses and metrics.
+\paragraph{Categories.} Two \textit{stuff} categories are modelled, river and road, and three \textit{things} categories, vehicle, building and heavy machinery. Boxes that remain labelled as SDZI after the review are treated as an ignored region: their pixels count neither in the loss nor in the evaluation, instead of being forced to background. \Fref{tab:pan_classes} gives the number of boxes per class in the set used to train the final model, and \fref{fig:pan_classes} shows one example of each. The classes are strongly imbalanced, with about nine buildings for each machine, which conditions the choice of losses and metrics.
 
 \begin{table}[H]
 \centering
@@ -64,7 +64,7 @@ SDZI & ignored & 9 & 3 & 5 & 17 \\
 
 \paragraph{Label review.}
 \label{sec:pan_labels}
-Before training, the labels were reviewed manually, frame by frame. This review took many hours and was the most time-consuming task of the component. The corrections were of three kinds: boxes that grouped several objects were split one by one; objects without a box were annotated, in particular machinery and roads; and the SDZI boxes were reviewed one at a time, reassigning to heavy machinery those that were machinery (\fref{fig:pan_annotation}). In the frames of the C10 panoptic view, 1,109 of 1,459 changed, and the number of boxes went from 3,949 to 6,409. These counts refer to the frames of the panoptic view, so they differ from the 6,088 boxes of \fref{tab:classes}, which describe a different set of frames. In the new frames added in full C10, 232 of the 241 SDZI boxes turned out to be machinery and 9 were kept as SDZI. This review is what makes the target measurable: in the C10 test set, 81 of the 83 machines had no box at all in the original labels.
+Before training, the labels were reviewed manually, frame by frame. This review was the most time-consuming task of the component. The corrections were of three kinds: boxes that grouped several objects were split one by one; objects without a box were annotated, in particular machinery and roads; and the SDZI boxes were reviewed one at a time, reassigning to heavy machinery those that were machinery (\fref{fig:pan_annotation}). Of the 1,459 distinct frames of the historical set, the labels of 1,110 changed beyond rounding of the coordinates, and the number of boxes went from 3,949 to 6,409; the C10 base view uses 1,407 of these frames. These counts differ from the 6,088 boxes of \fref{tab:classes}, which describe a different set of frames. In the new frames added in full C10, 232 of the 241 SDZI boxes turned out to be machinery and 9 were kept as SDZI. This review is what makes the target measurable: in the C10 test set, 81 of the 83 machines had no box at all in the original labels.
 
 \begin{figure}[H]
 \centering
@@ -78,7 +78,7 @@ Before training, the labels were reviewed manually, frame by frame. This review 
 \paragraph{Weak supervision from boxes.}
 Annotating masks by hand for more than a thousand frames is not feasible. To obtain pixel-level supervision, each box is used as a prompt for Segment Anything (SAM, ViT-B)~\cite{kirillov2023sam}, which returns the mask of the object inside the box without retraining. Two targets are built per frame from those pseudo-masks: a semantic map, which starts as background and paints the mask of each box on top, and an instance map with one identifier per \textit{thing} box (\fref{fig:pan_sam}).
 
-The limitation is that SAM was trained on ground-level photographs and not on compressed aerial video with a HUD: on large boxes, such as rivers or roads, its mask can be incomplete or spill over, and those errors enter training as label noise. For that reason the reference masks for evaluation are drawn by hand and are never used for training; evaluating against the pseudo-masks would measure how well SAM is imitated, not how well the scene is segmented.
+The limitation is that SAM was trained on ground-level photographs and not on compressed aerial video with a HUD: on large boxes, such as rivers or roads, its mask can be incomplete or spill over, and those errors enter training as label noise. For that reason the reference masks for evaluation are drawn by hand and are never used for training; evaluating against the pseudo-masks would only measure agreement with SAM, so the hand-drawn masks provide an independent reference for segmentation quality.
 
 \begin{figure}[H]
 \centering
@@ -89,7 +89,7 @@ The limitation is that SAM was trained on ground-level photographs and not on co
 
 \subsubsection{Model}
 
-\paragraph{Architecture.} The model follows Panoptic FCN~\cite{li2022panopticfcn}, which handles \textit{things} and \textit{stuff} in a single fully convolutional network, without anchors and without the heuristic fusion of two branches used by approaches such as Panoptic FPN. A ResNet encoder~\cite{he2016resnet} with a feature pyramid network (FPN)~\cite{lin2017fpn} produces a 128-channel map at 1/8 of the input resolution (72$\times$128 for a 576$\times$1024 input). The FPN combines the deep stages, which carry semantic information, with the 1/8 stage, which carries spatial detail; this resolution was chosen because a vehicle covers a few tens of pixels and would vanish at 1/32. Three heads operate on that map:
+\paragraph{Architecture.} The model follows Panoptic FCN~\cite{li2022panopticfcn}, which handles \textit{things} and \textit{stuff} in a single fully convolutional network, without anchors and without the heuristic fusion of two branches used by approaches such as Panoptic FPN. A ResNet encoder~\cite{he2016resnet} with a feature pyramid network (FPN)~\cite{lin2017fpn} produces a 128-channel map at 1/8 of the input resolution (72$\times$128 for a 576$\times$1024 input). The FPN combines the deep stages, which carry semantic information, with the 1/8 stage, which carries spatial detail; this resolution was chosen because a vehicle covers a few tens of pixels and would be poorly represented at 1/32. Three heads operate on that map:
 \begin{enumerate}
     \item \textbf{\textit{Stuff} head:} classifies each pixel as river, road or none.
     \item \textbf{Centre head:} predicts one heatmap per \textit{thing} class, whose peaks are the centres of the objects, as in CenterNet~\cite{zhou2019centernet}.
@@ -175,7 +175,7 @@ Each comparison changes a single variable and keeps the architecture, configurat
 \midrule
 Fine-tuning & base, + augmentation, encoder at $1\times$ & historical split & -- \\
 Starting point & ResNet-18 ImageNet, ResNet-50 ImageNet, ResNet-50 COCO & full C10 & -- \\
-Partition & previous own split, C10 & each on its own validation & H1, H3 \\
+Partition & earlier split, C10 & each on its own validation & H1, H3 \\
 Data & C10 base, full C10 & same validations and test & H4 \\
 HUD and noise & with HUD, without HUD, denoised & same validations and test & H2 \\
 \bottomrule
