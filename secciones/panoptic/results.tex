@@ -45,9 +45,7 @@ Full C10, denoised & 0.15 $\pm$ 0.03 & 0.17 $\pm$ 0.02 & 0.11 & 0.25 & 0.14 \\
 \end{table}
 
 \subsubsection{Starting point}
-The ResNet-50 pretrained on COCO is the best model on validation (\fref{tab:pan_coco}): it outperforms the ResNet-50 ImageNet control on the full-C10 validation, by about three times the standard deviation between seeds, and is comparable on C10 base, without being worse on any validation. The control separates the effects: moving to a larger network
-gives 0.18 to 0.24, and pretraining for detection and segmentation adds 0.24 to 0.27, with the largest
-gain in vehicle. It is therefore chosen as the final model.
+The ResNet-50 pretrained on COCO achieves the highest mean validation mAP50 (\fref{tab:pan_coco}). The ImageNet control separates the two effects on the full-C10 validation: increasing the encoder capacity from ResNet-18 to ResNet-50 raises the mAP50 from 0.18 to 0.24, and COCO pretraining raises it further to 0.27, with the largest additional gain in vehicle. On the C10 base validation both ResNet-50 models reach 0.22. This configuration was chosen as the final model.
 
 \begin{table}[H]
 \centering
@@ -66,7 +64,7 @@ ResNet-50 COCO & \textbf{0.27 $\pm$ 0.01} & \textbf{0.22 $\pm$ 0.06} & \textbf{0
 \end{table}
 
 \subsubsection{Test set}
-With the models already chosen, the test set was evaluated once (\fref{tab:pan_test}). The final model obtains an mAP50 of 0.25 $\pm$ 0.01 on the C10 base test, consistent with validation (0.22 to 0.27), and the order between models is kept, which indicates that selection did not overfit the validation. For machinery it reaches a maximum recall of 0.55 $\pm$ 0.06 and a recall of 0.28 $\pm$ 0.08 at confidence 0.25: the target of 0.6 is not reached. On the 44 new test frames, the model trained on C10 base reaches an mAP50 of only 0.01, while training on full C10 raises it to 0.10--0.11, and the HUD and noise do not change the result. Going from ResNet-18 to ResNet-50 COCO on the same data raises the test mAP50 from 0.17 to 0.25: 0.03 from the larger network (ResNet-50 ImageNet, 0.20) and 0.05 from COCO pretraining, the latter mostly in machinery (AP50 from 0.17 to 0.32).
+With the models already chosen, the test set was evaluated once (\fref{tab:pan_test}). The final model obtains an mAP50 of 0.25 $\pm$ 0.01 on the C10 base test, consistent with validation (0.22 to 0.27), and the order between models is kept, which suggests that selection did not strongly overfit the validation. For machinery it reaches a maximum recall of 0.55 $\pm$ 0.06 and a recall of 0.28 $\pm$ 0.08 at confidence 0.25: the target of 0.6 is not reached. On the 44 new test frames, the model trained on C10 base reaches an mAP50 of only 0.01, while training on full C10 raises it to 0.10--0.11, and the HUD and noise do not change the result. Going from ResNet-18 to ResNet-50 COCO on the same data raises the test mAP50 from 0.17 to 0.25: 0.03 from the larger network (ResNet-50 ImageNet, 0.20) and 0.05 from COCO pretraining, the latter mostly in machinery (AP50 from 0.17 to 0.32).
 
 \begin{table}[H]
 \centering
@@ -87,7 +85,7 @@ ResNet-18, full C10, denoised & 0.16 $\pm$ 0.01 & 0.10 & 0.27 & 0.11 & 0.43 & 0.
 \end{tabular}
 \end{table}
 
-\paragraph{Replication with the final encoder.} The data and HUD comparisons were made with ResNet-18 due to time and computational resource constraints, so they were repeated with ResNet-50 COCO, also with three seeds (\fref{tab:pan_r50}). The results show the same pattern. The HUD and denoising do not change the result: on the C10 base test the mAP50 is 0.25, 0.23 and 0.25, within the variation between seeds, so the final model provides no consistent evidence supporting H2 either. Training on full C10 substantially improves the new test frames (mAP50 from 0.02 to 0.30), while on the C10 base test the results remain comparable (0.24 and 0.25). On the C10 base validation the model trained on C10 base scores higher, but with a deviation of 0.08: that validation contains only 32 machinery boxes, and the machinery AP50 ranges from 0.07 to 0.49 depending on the seed.
+\paragraph{Replication with the final encoder.} The data and HUD comparisons were made with ResNet-18 due to time and computational resource constraints, so they were repeated with ResNet-50 COCO, also with three seeds (\fref{tab:pan_r50}). The results show the same pattern. The HUD and denoising do not change the result: on the C10 base test the mAP50 is 0.25, 0.23 and 0.25, within the variation between seeds, so the final model provides no consistent evidence supporting H2 either. Training on full C10 substantially improves performance on the new test frames (mAP50 from 0.02 to 0.30), while on the C10 base test the results remain comparable (0.24 and 0.25). On the C10 base validation the model trained on C10 base scores higher, but with a deviation of 0.08: that validation contains only 32 machinery boxes, and the machinery AP50 ranges from 0.07 to 0.49 depending on the seed.
 
 \begin{table}[H]
 \centering
