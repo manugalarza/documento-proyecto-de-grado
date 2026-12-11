@@ -18,18 +18,21 @@
 \captionsetup{font={small,it},labelfont={small,it,bf},labelsep=period,justification=raggedright,singlelinecheck=false}
 \hypersetup{hidelinks}
 
-% Section references show the number and the title, e.g. "Section 5.2 (HUD and noise cleaning)".
+% Unnumbered headings (requested in the advisor's corrections of the proposal).
+\setcounter{secnumdepth}{0}
+
+% Section references show the title only, e.g. "section \textit{HUD and noise cleaning}".
 % Other references (figures, tables) keep the plain fancyref format.
 \NewCommandCopy{\numberedFref}{\Fref}
 \NewCommandCopy{\numberedfref}{\numberedFref}
 \ExplSyntaxOn
 \RenewDocumentCommand{\Fref}{o m}
   { \regex_match:nnTF { \A sec: } {#2}
-      { \numberedFref{#2}~(\nameref{#2}) }
+      { Section~\textit{\nameref{#2}} }
       { \IfNoValueTF{#1}{\numberedFref{#2}}{\numberedFref[#1]{#2}} } }
 \RenewDocumentCommand{\fref}{o m}
   { \regex_match:nnTF { \A sec: } {#2}
-      { \numberedfref{#2}~(\nameref{#2}) }
+      { section~\textit{\nameref{#2}} }
       { \IfNoValueTF{#1}{\numberedfref{#2}}{\numberedfref[#1]{#2}} } }
 \ExplSyntaxOff
 
