@@ -64,7 +64,7 @@ SDZI & ignored & 9 & 3 & 5 & 17 \\
 
 \paragraph{Label review.}
 \label{sec:pan_labels}
-Before training, the labels were reviewed frame by frame. The corrections were of three kinds: boxes that grouped several objects were split one by one; objects without a box were annotated, in particular machinery and roads; and the SDZI boxes were reviewed one at a time, reassigning to heavy machinery those that were machinery (\fref{fig:pan_annotation}). In the frames of the C10 panoptic view, 1,109 of 1,459 changed, and the number of boxes went from 3,949 to 6,409. In the new frames added in full C10, 232 of the 241 SDZI boxes turned out to be machinery and 9 were kept as SDZI. This review is what makes the target measurable: in the C10 test set, 81 of the 83 machines had no box at all in the original labels.
+Before training, the labels were reviewed manually, frame by frame. This review took many hours and was the most time-consuming task of the component. The corrections were of three kinds: boxes that grouped several objects were split one by one; objects without a box were annotated, in particular machinery and roads; and the SDZI boxes were reviewed one at a time, reassigning to heavy machinery those that were machinery (\fref{fig:pan_annotation}). In the frames of the C10 panoptic view, 1,109 of 1,459 changed, and the number of boxes went from 3,949 to 6,409. These counts refer to the frames of the panoptic view, so they differ from the 6,088 boxes of \fref{tab:classes}, which describe a different set of frames. In the new frames added in full C10, 232 of the 241 SDZI boxes turned out to be machinery and 9 were kept as SDZI. This review is what makes the target measurable: in the C10 test set, 81 of the 83 machines had no box at all in the original labels.
 
 \begin{figure}[H]
 \centering
@@ -161,6 +161,7 @@ On this base, three modifications were tested, one at a time:
 \end{enumerate}
 
 \subsubsection{Evaluation protocol}
+\label{sec:pan_eval}
 Each comparison changes a single variable and keeps the architecture, configuration, epochs and evaluation code fixed (\fref{tab:pan_design}). The hypotheses of the component are: (H1) the base version, with the previous split, the HUD and no adjustments, has the worst real performance; (H2) training on frames without the HUD improves detection; (H3) with the C10 partition the evaluation becomes more reliable, because it measures unseen places even if the metric drops; and (H4) training on full C10, with more frames and places, improves generalisation.
 
 \begin{table}[H]
@@ -187,4 +188,4 @@ HUD and noise & with HUD, without HUD, denoised & same validations and test & H2
     \item \textbf{Recall} of heavy machinery, the target of the component: the maximum recall, with every detection and no confidence threshold, and the recall at confidence 0.25. In surveillance, missing a machine costs more than reviewing a false alarm; the precision at 0.25 checks that recall is not obtained with noise.
     \item \textbf{Uncertainty:} the standard deviation over three seeds and 95\% bootstrap confidence intervals over frames (1,000 resamples). The bootstrap assumes independent frames, which does not fully hold in video, so its intervals are optimistic.
 \end{itemize}
-For regions, the per-class IoU and the Panoptic Quality (PQ $=$ SQ $\times$ RQ)~\cite{kirillov2019panoptic} are computed on 40 test frames with hand-drawn masks, selected with a fixed seed. In PQ, \textit{stuff} counts as one segment per frame and a prediction covering less than 1\% of the frame is discarded, so that isolated specks are not counted as false positives. Models are selected on validation only, and the test set is evaluated once, at the end.
+For regions, the per-class IoU and the Panoptic Quality (PQ $=$ SQ $\times$ RQ)~\cite{kirillov2019panoptic} are computed on 40 test frames with hand-drawn masks, selected with a fixed seed. The masks were traced as polygons, point by point, with the Python annotation script of the advisor, not freehand. In PQ, \textit{stuff} counts as one segment per frame and a prediction covering less than 1\% of the frame is discarded, so that isolated specks are not counted as false positives. Models are selected on validation only, and the test set is evaluated once, at the end.

@@ -21,7 +21,7 @@
 % Section references show the number and the title, e.g. "Section 5.2 (HUD and noise cleaning)".
 % Other references (figures, tables) keep the plain fancyref format.
 \NewCommandCopy{\numberedFref}{\Fref}
-\NewCommandCopy{\numberedfref}{\fref}
+\NewCommandCopy{\numberedfref}{\numberedFref}
 \ExplSyntaxOn
 \RenewDocumentCommand{\Fref}{o m}
   { \regex_match:nnTF { \A sec: } {#2}

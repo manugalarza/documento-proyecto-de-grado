@@ -51,7 +51,7 @@ The final set has 6,088 boxes in five classes (\fref{tab:classes}). Video 2 domi
 \begin{table}[!htbp]
 \centering
 \small
-\caption{Annotated boxes per class and video in the final set (1,116 images). The heavy machinery class was called SDZI in the original annotations; only the name changed.}
+\caption{Annotated boxes per class and video in the final set (1,116 images). The heavy machinery class was called SDZI in the original annotations; the panoptic component later reviewed these boxes one by one (\fref{sec:pan_labels}).}
 \label{tab:classes}
 \begin{tabular}{lrrrr}
 \toprule
@@ -80,7 +80,7 @@ The three cleaning variants retain matching file names and labels. The data cont
 
 \begin{figure}[!htbp]
 \centering
-\begin{tikzpicture}[node distance=1.9cm, box/.style={draw=black!60, fill=#1, rounded corners=3pt, align=center, font=\small, minimum height=1.2cm, text width=2.5cm}, >={Stealth[length=2.2mm]}]
+\begin{tikzpicture}[node distance=1.6cm, box/.style={draw=black!60, fill=#1, rounded corners=3pt, align=center, font=\small, minimum height=1.2cm, text width=2.5cm}, >={Stealth[length=2.2mm]}]
 \node[box=gray!10] (v) {FLIR videos and\\annotated frames};
 \node[box=teal!15, right=of v] (c) {\textbf{Cleaning}\\HUD and noise};
 \node[box=orange!15, right=of c] (p) {\textbf{Partitioning}\\group-based split};
@@ -133,7 +133,7 @@ A median below 2.5 is required; a difference of about 2.3 is the smallest one th
 
 \paragraph{HUD removed.} For each annotated image, the HUD detector of the mask (\fref{sec:cleaning_design}) is applied to the frame before and after inpainting, and the share of HUD pixels that disappear is $100\,(1 - |H_{\text{after}}|/|H_{\text{before}}|)$.
 
-\paragraph{Detection.} A prediction is a true positive (TP) when its class is right and its intersection over union (IoU) with an annotated box of that class is at least 0.5; otherwise it is a false positive (FP), and an annotated box without a match is a false negative (FN). Precision is $\text{TP}/(\text{TP}+\text{FP})$, the share of detections that are right, and recall is $\text{TP}/(\text{TP}+\text{FN})$, the share of objects that are found. The average precision (AP) is the area under the precision-recall curve when the confidence threshold varies; mAP@50 is the mean AP over the classes with IoU 0.5, and mAP@50-95 averages it over IoU thresholds from 0.5 to 0.95, so it also rewards a precise location. Precision and recall are reported at the confidence threshold that maximises the mean F1 score, as YOLO does, and the value for all classes is the mean over the five classes.
+\paragraph{Detection.} This paragraph and the next describe the protocol of the cleaning experiments. The panoptic component uses its own protocol (\fref{sec:pan_eval}). A prediction is a true positive (TP) when its class is right and its intersection over union (IoU) with an annotated box of that class is at least 0.5; otherwise it is a false positive (FP), and an annotated box without a match is a false negative (FN). Precision is $\text{TP}/(\text{TP}+\text{FP})$, the share of detections that are right, and recall is $\text{TP}/(\text{TP}+\text{FN})$, the share of objects that are found. The average precision (AP) is the area under the precision-recall curve when the confidence threshold varies; mAP@50 is the mean AP over the classes with IoU 0.5, and mAP@50-95 averages it over IoU thresholds from 0.5 to 0.95, so it also rewards a precise location. Precision and recall are reported at the confidence threshold that maximises the mean F1 score, as YOLO does, and the value for all classes is the mean over the five classes.
 
 \paragraph{Confidence intervals.} The test set has 167 images and each configuration was trained once, so part of a difference between versions may come only from which images are in the test set. To measure this, the test images are resampled with replacement 1,000 times, the metrics are computed again on each resample from the saved predictions, and the 2.5 and 97.5 percentiles give a 95\% interval. To compare two versions, the same resamples are used for both, and the difference is considered real when its interval does not contain zero.
 

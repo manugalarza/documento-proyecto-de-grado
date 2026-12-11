@@ -226,7 +226,7 @@ Since the three versions are tested on the same images, the paired differences a
 \begin{table}[!htbp]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{2pt}
 \caption{Paired differences between versions over all classes, in points (metric $\times$ 100), with the 95\% bootstrap interval. Differences whose interval does not contain zero are in bold.}
 \label{tab:yolo_paired}
 \begin{tabular}{llcccc}
@@ -323,8 +323,8 @@ The paired differences by class (\fref{tab:yolo_paired_class}) show which of the
 
 \begin{table}[!htbp]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
 \caption{Paired differences over all classes involving the two additional versions, in points, with the 95\% bootstrap interval. Differences whose interval does not contain zero are in bold.}
 \label{tab:yolo_paired_extra}
 \begin{tabular}{llcccc}
@@ -380,10 +380,10 @@ Finally, \fref{tab:paper} compares the original version with the results publish
 
 \begin{table}[!htbp]
 \centering
-\small
+\footnotesize
 \caption{Comparison with the published results for these videos (mean over classes on each test set).}
 \label{tab:paper}
-\begin{tabular}{p{0.42\textwidth}cccc}
+\begin{tabular}{p{0.52\textwidth}cccc}
 \toprule
 \textbf{Work and setting} & \textbf{Test images} & \textbf{Precision} & \textbf{Recall} & \textbf{mAP@50} \\
 \midrule
@@ -423,6 +423,7 @@ The five versions were trained again with the seeds 1 and 2 (\fref{tab:yolo_seed
 \begin{table}[!htbp]
 \centering
 \small
+\setlength{\tabcolsep}{4pt}
 \caption{Detection over all classes on the test set (167 images), mean $\pm$ standard deviation over three trainings with the seeds 0, 1 and 2.}
 \label{tab:yolo_seeds}
 \begin{tabular}{llcccc}

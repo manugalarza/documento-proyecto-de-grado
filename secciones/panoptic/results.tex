@@ -92,11 +92,11 @@ ResNet-18, full C10, denoised & 0.16 $\pm$ 0.01 & 0.10 & 0.27 & 0.11 & 0.43 & 0.
 \begin{table}[H]
 \centering
 \footnotesize\setlength{\tabcolsep}{4pt}
-\caption{Data and HUD conditions repeated with ResNet-50 COCO and augmentation (mean $\pm$ standard deviation over three seeds). Each model is evaluated on the version of the new frames it was trained on.}
+\caption{Data and HUD conditions repeated with ResNet-50 COCO and augmentation (mean $\pm$ standard deviation over three seeds). Columns other than maximum machinery recall report mAP50. Each model is evaluated on the version of the new frames it was trained on.}
 \label{tab:pan_r50}
 \begin{tabular}{lcccc}
 \toprule
-\textbf{Trained on} & \textbf{mAP50 test C10 base} & \textbf{Max. recall mach.} & \textbf{mAP50 new frames (44)} & \textbf{mAP50 val. full C10} \\
+\textbf{Trained on} & \textbf{Test C10 base} & \textbf{Max. rec. mach.} & \textbf{New frames (44)} & \textbf{Val. full C10} \\
 \midrule
 C10 base & 0.24 $\pm$ 0.01 & 0.54 & 0.02 & 0.16 $\pm$ 0.02 \\
 Full C10, with HUD & 0.25 $\pm$ 0.01 & 0.55 & 0.30 & 0.27 $\pm$ 0.01 \\
@@ -138,7 +138,7 @@ The regions were evaluated against the 40 hand-drawn masks (\fref{fig:pan_manual
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/panoptic/mascara_manual.jpg}
-\caption{A test frame and its reference mask, drawn by hand pixel by pixel.}
+\caption{A test frame and its reference mask, traced by hand as polygons, point by point.}
 \label{fig:pan_manual}
 \end{figure}
 
