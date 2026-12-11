@@ -1,0 +1,61 @@
+\section{Running the Integrated Pipeline}
+\label{sec:running}
+The integrated pipeline is distributed in the repository \url{https://github.com/Kazzu00/flir-integrated-pipeline}, which fixes the exact revision of the three component repositories and calls their scripts as they are, without copying or modifying them. It runs on Windows and Linux. The videos, the annotations and the weights are not stored in Git, since they belong to the Colombian Aerospace Force, so they are shared privately and each file is verified by its SHA-256 hash before every run.
+
+\subsection*{Requirements}
+The pipeline needs Python 3.11, Git and the package manager uv, which installs the exact versions recorded in the file \texttt{uv.lock}. In addition, the scripts of the components run in a second Python environment with PyTorch, which in this work used Torch 2.6 with CUDA 11.8. The cleaning stage needs a graphics card with CUDA, because ProPainter and the denoisers run on it, while the panoptic stage can run on the CPU. The private resources are the three ProPainter weights (\texttt{raft-things.pth}, \texttt{recurrent\_flow\_completion.pth} and \texttt{ProPainter.pth}), the denoiser of each regime (CVF-SID for A, Frame2Frame for B and PUCA for C, each with its \texttt{modelo.pt} and \texttt{configuracion.json}) and the final panoptic checkpoint, the ResNet-50 pretrained on COCO and trained on full C10 (\texttt{epoch\_150.pt}).
+
+\subsection*{Installation}
+First, the repository is cloned and the main environment is installed. Then, the component repositories are cloned in the folder \texttt{upstream} at the revisions fixed in \texttt{configs/components.toml}, together with ProPainter, and the vision environment is created with their dependencies.
+
+\begin{lstlisting}[aboveskip=6pt,belowskip=6pt]
+git clone https://github.com/Kazzu00/flir-integrated-pipeline.git
+cd flir-integrated-pipeline
+uv sync --locked
+uv run --locked python -m flir_integrated.console doctor
+
+git clone https://github.com/Laura-Martinez-Galindo/proyecto-FAC.git upstream/proyecto-FAC
+git -C upstream/proyecto-FAC checkout 50d5e41
+git clone https://github.com/manugalarza/proyecto-segementacion-panoptica.git upstream/proyecto-segementacion-panoptica
+git -C upstream/proyecto-segementacion-panoptica checkout 379f25c
+git clone https://github.com/sczhou/ProPainter.git upstream/ProPainter
+
+uv venv .venv-vision --python 3.11
+uv pip install --python .venv-vision torch torchvision --index-url https://download.pytorch.org/whl/cu118
+uv pip install --python .venv-vision -r upstream/proyecto-FAC/requirements.txt
+uv pip install --python .venv-vision -e "upstream/proyecto-segementacion-panoptica[vision]"
+\end{lstlisting}
+
+The command \texttt{doctor} checks the installation and reports which revisions and resources are missing.
+
+\subsection*{Configuration}
+The run is described in two local files, which are copied from the templates of the folder \texttt{configs} and are not versioned. The file \texttt{cleaning.local.toml} gives the path of the video and its hash, the clip to process (first frame, number of frames and context frames on each side), the path of the vision environment, the ProPainter weights, the denoiser of each regime and the panoptic checkpoint, each one with its SHA-256 hash. The file \texttt{inference.local.toml} gives the panoptic checkpoint and its hash for the inference on images or videos that are already clean.
+
+\begin{lstlisting}[aboveskip=6pt,belowskip=6pt]
+copy configs\cleaning.example.toml configs\cleaning.local.toml
+copy configs\inference.example.toml configs\inference.local.toml
+\end{lstlisting}
+
+\subsection*{Execution}
+Before each run, every command accepts the option \texttt{--dry-run}, which checks the paths and the hashes without processing anything. The cleaning can be run by stages or complete. The stage \texttt{masks} reads the regime of each frame in the HUD and generates the HUD masks, \texttt{hud} also fills the masks with ProPainter, \texttt{denoise} applies the denoiser selected for the regime of each frame, and \texttt{run} executes the three stages and then the panoptic segmentation of the cleaned frames.
+
+\begin{lstlisting}[aboveskip=6pt,belowskip=6pt]
+uv run --locked python -m flir_integrated.console cleaning run --config configs/cleaning.local.toml --dry-run
+uv run --locked python -m flir_integrated.console cleaning run --config configs/cleaning.local.toml --verbose
+\end{lstlisting}
+
+If the frames are already clean, the panoptic segmentation can be run directly on an image or on a video, declaring the version of the input.
+
+\begin{lstlisting}[aboveskip=6pt,belowskip=6pt]
+uv run --locked python -m flir_integrated.console panoptic infer --config configs/inference.local.toml --input frame.png --kind image --variant denoised
+uv run --locked python -m flir_integrated.console run --mode inference --config configs/inference.local.toml --input clip.mp4 --kind video --variant denoised --sampling-fps 1
+\end{lstlisting}
+
+Each run creates a folder in \texttt{artifacts} with the cleaned frames, the masks, the table of regimes, the panoptic maps and a manifest with the hash of every file. The command \texttt{verify} checks that folder later, and the local web interface, which is opened with the command \texttt{ui} and listens only on the same computer, shows the regime of each frame, the original, no-HUD and cleaned frames side by side, the panoptic maps and the quality of the cleaning without labels: the share of HUD removed, the reduction of grain, the edges preserved and the change of colour.
+
+\begin{lstlisting}[aboveskip=6pt,belowskip=6pt]
+uv run --locked python -m flir_integrated.console verify artifacts/<run>
+uv run --locked python -m flir_integrated.console ui
+\end{lstlisting}
+
+Finally, the cleaning stops if a frame of the clip belongs to a regime without a selected denoiser, if its regime could not be read directly in the HUD or if Frame2Frame lacks the neighbouring frames that it needs. In this way, the pipeline never applies a denoiser to a regime for which it was not selected, and a new regime must be characterised before choosing a model for it.

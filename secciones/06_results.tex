@@ -1,6 +1,6 @@
 \section{Results}
 \label{sec:results}
-This section presents the results of each component, in numbers and in images; the evaluation of the integrated pipeline remains pending. Their interpretation is in \fref{sec:discussion}.
+This section presents the results of each component, in numbers and in images, and then the evaluation of the integrated pipeline. Their interpretation is in \fref{sec:discussion}.
 
 \input{secciones/cleaning/results}
 \label{laura:results:end}
@@ -8,4 +8,12 @@ This section presents the results of each component, in numbers and in images; t
 \input{secciones/panoptic/results}
 
 \subsection{Integrated evaluation}
-\pendiente{ablation of the full pipeline: original against cleaned input, previous split against cluster-based split.}
+\label{sec:integrated_eval}
+The integrated pipeline was evaluated by combining the experiments of the three components, since they share the same images, the same classes and the same splits. This evaluation answers two questions. The first one is whether the cleaned input changes the results of the detector and of the panoptic model with respect to the original input. The second one is how much the previous split inflates the metrics with respect to a split that keeps complete groups of scenes apart.
+
+For the first question, both models were trained on the original, no-HUD and denoised versions of the same images. In detection with YOLO11m, the differences between versions were of the same size as the variation between trainings, whose standard deviation was 1.5 to 6.2 points of mAP@50, and the only effect that repeated in every training was a gain of 3.2 to 7.9 points in vehicles when the HUD is removed (\fref{sec:cleaning_seeds}). In panoptic segmentation with the final encoder, the mAP50 on the C10 base test was $0.25 \pm 0.01$ with HUD, $0.23 \pm 0.04$ without HUD and $0.25 \pm 0.04$ with denoising (\fref{tab:pan_r50}), so the cleaning did not change this result beyond the variation between seeds either. Therefore, in both models the cleaned input keeps the information that the detector and the segmenter need, although it does not improve them consistently over all classes.
+
+For the second question, the three components point in the same direction. Under the same configuration, the panoptic model obtained an mAP50 of 0.35 on the historical validation and 0.06 on the C10 base validation, because the historical validation is adjacent to training while the C10 validation contains places that the model did not see (\fref{sec:panoptic_results}). Similarly, the detector of the IET manuscript, replicated with its data and its split, stayed between 1.8 and 4.1 points of mAP@50 below the published values, and after removing the images of a fourth flight that is not among the three videos of this work, its mAP@50 fell to between 0.459 and 0.594 (\fref{tab:paper}). The partitioning experiments explain this drop by the scenes shared between training and test in the previous splits (\fref{sec:partitioning_results}). In this way, most of the gap between this work and the published results comes from the split and the data.
+
+Finally, the complete chain, from a raw video to the panoptic maps, is implemented in the integrated repository. For each clip, it reads the regime in the HUD, generates the HUD mask, fills it with ProPainter, applies the denoiser selected for that regime and segments the cleaned frames, and it records the hash of every input and output so that the run can be verified. \Fref{sec:running} describes how to install and run it. However, the runtime of this chain on a new video was not measured, since it requires the private weights and a graphics card with CUDA, so this measurement is left as future work.
+
