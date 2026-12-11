@@ -1,6 +1,6 @@
 \section{Design and Implementation}
 \label{sec:design}
-This section describes how each component was designed and implemented, and how the three of them are connected. Each component follows the phases of CRISP-ML(Q): it starts from the understanding of its data, it compares alternatives and it fixes a method that can be repeated on a new video.
+Each component follows the phases of CRISP-ML(Q): it starts from the understanding of its data, it compares alternatives and it fixes a method that can be repeated on a new video.
 
 \input{secciones/cleaning/design}
 \label{laura:design:end}
@@ -12,16 +12,16 @@ This section describes how each component was designed and implemented, and how 
 The output of each stage is the input of the next one. Cleaning delivers the three versions of the dataset (original, no-HUD and denoised) together with a correspondence file that gives, for each image, its video, frame, second and sensor regime. Partitioning assigns complete groups to training, validation or test. Transfer between variants requires verified correspondence, and the panoptic component uses the resulting splits. The staged design supports comparisons of cleaning and partitioning during an integrated evaluation. For a new video, the denoisers do not need to be retrained. Its regime is read from the HUD and the model already selected for that regime is applied, and if an unknown regime appears, the reader marks it so that it can be characterised before cleaning. The integrated repository joins the three components at fixed revisions, and \fref{sec:running} describes how to install it and run it on a new video.
 
 \label{jorge:integration:start}
-Interface and variant audits assessed partial compatibility. In the audited transfers, images were matched by identity and checked against the variant manifest. These checks confirmed that image size, boxes and provenance were preserved. Cases with ambiguous matches were excluded. Manuela's archived inference used two checkpoints on four permitted images and produced eight outputs. A functional sample from historical-S1-0 supported checks of the \textit{stuff} head and a \textit{things} forward pass. The frozen replay reproduced the native fused outputs on four development views, and the inference stage runs the native instance decoding and panoptic fusion of the pinned final model. End-to-end validation on an admitted population remains pending.
+Interface and variant audits assessed partial compatibility. In the audited transfers, images were matched by identity and checked against the variant manifest. These checks confirmed that image size, boxes and provenance were preserved. Cases with ambiguous matches were excluded. Manuela's archived inference used two checkpoints on four permitted images and produced eight outputs. A functional sample from historical-S1-0 supported checks of the \textit{stuff} head and a \textit{things} forward pass. Repeating inference with the fixed configuration reproduced the original fused outputs on four development views, and the inference stage runs the native instance decoding and panoptic fusion of the pinned final model. End-to-end validation on an independent dataset remains pending.
 \label{jorge:integration:end}
 
-The partitioning experiments report feasibility and detector metrics. Their records provide no measured end-to-end runtime on an admitted population.
+The partitioning experiments report feasibility and detector metrics. Their records provide no measured end-to-end runtime on an independent dataset.
 
 The panoptic stage receives a dataset version and its partition and runs in four steps: SAM produces the pseudo-masks of the training boxes, the model is trained, it is evaluated on validation, and it is evaluated on test. Each step is a Python script, and a PowerShell queue chains them for every condition and seed; a step that already finished is skipped, and an interrupted training resumes from its last saved epoch. All runs used a laptop with an NVIDIA GeForce RTX 5060 Laptop GPU. \fref{tab:pan_times} gives the measured times.
 
 \begin{table}[H]
 \centering
-\caption{Measured times of the panoptic stage on an RTX 5060 Laptop GPU. Training: 150 epochs, batch 8, input $576\times1024$. Inference: mean over 406 test frames (the first 10 discarded as warm-up), one frame at a time, from reading the image to the decoded panoptic output.}
+\caption{Measured times of the panoptic stage on an RTX 5060 Laptop GPU. Component times are rounded means and do not add up exactly to the total. Training: 150 epochs, batch 8, input $576\times1024$. Inference: mean over 406 test frames (the first 10 discarded as warm-up), one frame at a time, from reading the image to the decoded panoptic output.}
 \label{tab:pan_times}
 \begin{tabular}{lr}
 \toprule

@@ -3,7 +3,7 @@
 \label{sec:panoptic_design}
 
 \subsubsection{Problem statement}
-A frame of a mining area contains two kinds of evidence. On the one hand, countable objects with their own shape: heavy machinery, vehicles and buildings. On the other hand, regions without a fixed shape, such as a river or a road, for which what matters is which pixels they occupy and not how many there are. The available labels are the bounding boxes of the dataset, which describe an object well but not a region: the box of a river also covers forest and banks, and the box of a road can cover a large part of the frame (\fref{fig:pan_boxes}).
+A frame of a mining area contains two kinds of evidence. On the one hand, countable objects with their own shape: heavy machinery, vehicles and buildings. On the other hand, regions without a fixed shape, such as a river or a road, for which the relevant information is their spatial extent. The available labels are the bounding boxes of the dataset, which describe an object well but not a region: the box of a river also covers forest and banks, and the box of a road can cover a large part of the frame (\fref{fig:pan_boxes}).
 
 \begin{figure}[H]
 \centering
@@ -28,7 +28,7 @@ The quantitative target of the proposal was a recall of at least 0.6 for SDZI. W
 
 \subsubsection{Data understanding and preparation}
 
-\paragraph{Categories.} Two \textit{stuff} categories are modelled, river and road, and three \textit{things} categories, vehicle, building and heavy machinery. Boxes that remain labelled as SDZI after the review are treated as an ignored region: their pixels count neither in the loss nor in the evaluation, instead of being forced to background. \Fref{tab:pan_classes} gives the number of boxes per class in the set used to train the final model, and \fref{fig:pan_classes} shows one example of each. The classes are strongly imbalanced, with about nine buildings for each machine, which conditions the choice of losses and metrics.
+\paragraph{Categories.} Two \textit{stuff} categories are modelled, river and road, and three \textit{things} categories, vehicle, building and heavy machinery. Boxes that remain labelled as SDZI after the review are treated as an ignored region: their pixels are excluded from both the loss and the evaluation. \Fref{tab:pan_classes} gives the number of boxes per class in the set used to train the final model, and \fref{fig:pan_classes} shows one example of each. The classes are strongly imbalanced, with about ten buildings for each machine in the training split (2,368 against 235), which informed the choice of losses and metrics.
 
 \begin{table}[H]
 \centering
@@ -73,12 +73,12 @@ Before training, the labels were reviewed manually, frame by frame. This review 
 \label{fig:pan_annotation}
 \end{figure}
 
-\paragraph{Datasets.} All final experiments use the C10 partition (\fref{sec:partitioning_design}), in which frames of the same place fall in a single split. Two versions are used. \textbf{C10 base} is the view of the partition for this component, with 814 training, 221 validation and 372 test frames; this test set is protected and common to every model compared. \textbf{Full C10} adds 281 new frames from other videos and places (193 training, 44 validation and 44 test), assigned by the same partition, while 82 more stay in quarantine. Of those new frames there are three versions with the same names and labels (\fref{sec:cleaning_design}): original with HUD, without HUD, and without HUD and denoised. The earlier fine-tuning experiments use the \textbf{historical} split, whose validation frames are temporally adjacent to the training frames.
+\paragraph{Datasets.} All final experiments use the C10 partition (\fref{sec:partitioning_design}), which assigns visually related frames to the same split. Two versions are used. \textbf{C10 base} is the view of the partition for this component, with 814 training, 221 validation and 372 test frames; this test set is protected and common to every model compared. \textbf{Full C10} adds 281 frames from other videos (193 training, 44 validation and 44 test), assigned by the same partition, while 82 more stay in quarantine. Of those new frames there are three versions with the same names and labels (\fref{sec:cleaning_design}): original with HUD, without HUD, and without HUD and denoised. The earlier fine-tuning experiments use the \textbf{historical} split, whose validation frames are temporally adjacent to the training frames.
 
 \paragraph{Weak supervision from boxes.}
 Annotating masks by hand for more than a thousand frames is not feasible. To obtain pixel-level supervision, each box is used as a prompt for Segment Anything (SAM, ViT-B)~\cite{kirillov2023sam}, which returns the mask of the object inside the box without retraining. Two targets are built per frame from those pseudo-masks: a semantic map, which starts as background and paints the mask of each box on top, and an instance map with one identifier per \textit{thing} box (\fref{fig:pan_sam}).
 
-The limitation is that SAM was trained on ground-level photographs and not on compressed aerial video with a HUD: on large boxes, such as rivers or roads, its mask can be incomplete or spill over, and those errors enter training as label noise. For that reason the reference masks for evaluation are drawn by hand and are never used for training; evaluating against the pseudo-masks would only measure agreement with SAM, so the hand-drawn masks provide an independent reference for segmentation quality.
+The limitation is that the compressed aerial video used here, with its HUD, differs from the general-purpose imagery for which SAM was developed: on large boxes, such as rivers or roads, its mask can be incomplete or spill over, and those errors enter training as label noise. For that reason the reference masks for evaluation are drawn by hand and are never used for training; evaluating against the pseudo-masks would only measure agreement with SAM, so the hand-drawn masks provide an independent reference for segmentation quality.
 
 \begin{figure}[H]
 \centering
@@ -122,11 +122,11 @@ L_{c} = -\frac{1}{N}\sum_{xy}
 (1-y_{xy})^{\beta}\, p_{xy}^{\alpha}\log(1-p_{xy}) & \text{otherwise,}
 \end{cases}
 \end{equation}
-with $\alpha=2$, $\beta=4$ and $N$ the number of objects. The factor $(1-p)^{\alpha}$ lowers the weight of pixels that are already well predicted, and $(1-y)^{\beta}$ reduces the penalty on the neighbours of the centre, which are neither fully positive nor negative. The bias of the last layer is initialised at $-2.19$, so that the initial probability is 0.1. The first version of the model used BCE in this head, a deviation from Panoptic FCN; correcting it raised the AP50 of vehicle and building from 0.14 to about 0.25 in a preliminary validation. For the masks, BCE and Dice~\cite{milletari2016vnet} are combined:
+with $\alpha=2$, $\beta=4$ and $N$ the number of objects, clamped to a minimum of 1 so that the loss is defined when there are no objects. The factor $(1-p)^{\alpha}$ lowers the weight of pixels that are already well predicted, and $(1-y)^{\beta}$ reduces the penalty on the neighbours of the centre, which are neither fully positive nor negative. The bias of the last layer is initialised at $-2.19$, so that the initial probability is 0.1. The first version of the model used BCE in this head, a deviation from Panoptic FCN; correcting it raised the AP50 of vehicle and building from 0.14 to about 0.25 in a preliminary validation. For the masks, BCE and Dice~\cite{milletari2016vnet} are combined:
 \begin{equation}
 L_{m} = \mathrm{BCE}(m,\hat{m}) + 1 - \frac{2\sum m\,\hat{m}}{\sum m + \sum \hat{m}}.
 \end{equation}
-Dice measures overlap and is not affected by the background being much larger than the object, while BCE gives a stable per-pixel gradient. In an overfitting test on a few frames, Dice alone stalled, whereas the combination converged.
+Dice measures spatial overlap and reduces the influence of the foreground--background imbalance, while BCE gives a stable per-pixel gradient. In an overfitting test on a few frames, Dice alone stalled, whereas the combination converged.
 
 \paragraph{Inference.} Up to 100 peaks of the centre map with confidence above 0.01 are kept; each mask is binarised at 0.5, masks smaller than 20 pixels are discarded, and non-maximum suppression is applied between masks (IoU 0.5). To compare with box detectors, each mask is converted into the box of its largest connected component; with the box of the whole mask, between 31\% and 44\% of the detected buildings covered two or more buildings.
 
@@ -153,16 +153,16 @@ Seeds & 0, 1 and 2 \\
 \end{tabular}
 \end{table}
 
-On this base, three modifications were tested, one at a time:
+Three modifications to this baseline were evaluated, one at a time:
 \begin{enumerate}
     \item \textbf{Encoder learning rate.} At $0.1\times$ the encoder keeps what it learnt on ImageNet, which protects against overfitting with little data; at $1\times$ it adapts fully to aerial video, which looks little like ImageNet photographs.
     \item \textbf{Data augmentation.} Horizontal and vertical flips (probability 0.5 each), because an aerial view has no preferred orientation; a random zoom crop between 60\% and 100\% (probability 0.5), because the aircraft changes altitude; and changes of brightness, contrast and saturation (probability 0.8), because light and the automatic exposure of the sensor change. Arbitrary rotations and colour changes that cannot occur in the sensor are not used.
-    \item \textbf{Starting point.} ImageNet only teaches the encoder to classify whole images, so the FPN and the heads start from scratch. The alternative is the ResNet-50 with FPN of a Mask R-CNN trained on COCO, which already detects and segments objects. Since ResNet-50 is larger than ResNet-18, a control is added: the same ResNet-50 with ImageNet weights, to separate the effect of pretraining from the effect of network size.
+    \item \textbf{Pretraining and initialisation.} ImageNet only teaches the encoder to classify whole images, so the FPN and the heads start from scratch. The alternative is the ResNet-50 with FPN of a Mask R-CNN trained on COCO, which already detects and segments objects. Since ResNet-50 is larger than ResNet-18, a control is added: the same ResNet-50 with ImageNet weights, to help distinguish the effect of pretraining from the effect of network size. With COCO both the encoder and the FPN are initialised from Mask R-CNN, while with ImageNet only the encoder is pretrained and the FPN starts from random weights, so this comparison measures a more complete initialisation and not only the origin of the encoder weights.
 \end{enumerate}
 
 \subsubsection{Evaluation protocol}
 \label{sec:pan_eval}
-Each comparison changes a single variable and keeps the architecture, configuration, epochs and evaluation code fixed (\fref{tab:pan_design}). The hypotheses of the component are: (H1) the base version, with the previous split, the HUD and no adjustments, has the worst real performance; (H2) training on frames without the HUD improves detection; (H3) with the C10 partition the evaluation becomes more reliable, because it measures unseen places even if the metric drops; and (H4) training on full C10, with more frames and places, improves generalisation.
+Each comparison changes a single variable and keeps the architecture, configuration, epochs and evaluation code fixed (\fref{tab:pan_design}). The hypotheses of the component are: (H1) the base version, with the previous split, the HUD and no adjustments, has the worst real performance; (H2) training on frames without the HUD improves detection; (H3) with the C10 partition the evaluation becomes more reliable, because it measures visually distinct scenes even if the metric drops; and (H4) training on full C10, with frames from other videos, improves generalisation.
 
 \begin{table}[H]
 \centering
@@ -174,7 +174,7 @@ Each comparison changes a single variable and keeps the architecture, configurat
 \textbf{Comparison} & \textbf{What changes} & \textbf{Where it is measured} & \textbf{Hypothesis} \\
 \midrule
 Fine-tuning & base, + augmentation, encoder at $1\times$ & historical split & -- \\
-Starting point & ResNet-18 ImageNet, ResNet-50 ImageNet, ResNet-50 COCO & full C10 & -- \\
+Initialisation & ResNet-18 ImageNet, ResNet-50 ImageNet, ResNet-50 COCO & full C10 & -- \\
 Partition & earlier split, C10 & each on its own validation & H1, H3 \\
 Data & C10 base, full C10 & same validations and test & H4 \\
 HUD and noise & with HUD, without HUD, denoised & same validations and test & H2 \\
@@ -184,8 +184,8 @@ HUD and noise & with HUD, without HUD, denoised & same validations and test & H2
 
 \paragraph{Metrics.} To compare with box detectors, \textit{things} are evaluated per box, with a single script applied in the same way to the predictions of this model and to those of YOLO. A detection is correct if its IoU with a reference box is at least 0.5, and matching is one-to-one: detections are sorted by confidence and each reference box is used only once, so a duplicated detection counts as a false positive. On that matching the following are reported:
 \begin{itemize}
-    \item \textbf{AP50}, the area under the precision-recall curve over all confidence thresholds, and mAP50 as its mean over vehicle, building and heavy machinery. It is the main metric because it does not depend on a chosen threshold.
-    \item \textbf{Recall} of heavy machinery, the target of the component: the maximum recall, with every detection and no confidence threshold, and the recall at confidence 0.25. In surveillance, missing a machine costs more than reviewing a false alarm; the precision at 0.25 checks that recall is not obtained with noise.
+    \item \textbf{AP50}, the area under the precision-recall curve over all confidence thresholds, and mAP50 as its mean over vehicle, building and heavy machinery. It is the main metric because it does not depend on a chosen threshold. Since it averages three classes and uses the evaluation script of this component, it is not directly comparable with the mAP@50 over five classes reported by the other two components.
+    \item \textbf{Recall} of heavy machinery, the target of the component: the maximum recall, with every detection and no confidence threshold, and the recall at confidence 0.25. In surveillance, missing a machine costs more than reviewing a false alarm; the precision at 0.25 quantifies the false positives that accompany that recall.
     \item \textbf{Uncertainty:} the standard deviation over three seeds and 95\% bootstrap confidence intervals over frames (1,000 resamples). The bootstrap assumes independent frames, which does not fully hold in video, so its intervals are optimistic.
 \end{itemize}
-For regions, the per-class IoU and the Panoptic Quality (PQ $=$ SQ $\times$ RQ)~\cite{kirillov2019panoptic} are computed on 40 test frames with hand-drawn masks, selected with a fixed seed. The masks were traced as polygons, point by point, with the Python annotation script of the advisor, not freehand. In PQ, \textit{stuff} counts as one segment per frame and a prediction covering less than 1\% of the frame is discarded, so that isolated specks are not counted as false positives. Models are selected on validation only, and the test set is evaluated once, at the end.
+For regions, the per-class IoU and the Panoptic Quality (PQ $=$ SQ $\times$ RQ)~\cite{kirillov2019panoptic} are computed on 40 test frames with hand-drawn masks, selected with a fixed seed. The reference masks were annotated manually as polygons with a Python tool provided by the advisor. In PQ, \textit{stuff} counts as one segment per frame and a predicted \textit{stuff} region covering less than 1\% of the frame is discarded, so that isolated specks are not counted as false positives. This filter applies only to regions and is applied in the same way to every method, including SAM; \textit{thing} segments use the 20-pixel minimum of inference. The threshold follows the treatment of small \textit{stuff} segments in the COCO panoptic evaluation, and all reported PQ values use it. Models are selected on validation only, and the test set is evaluated once, at the end.

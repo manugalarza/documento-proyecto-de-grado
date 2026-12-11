@@ -39,21 +39,21 @@ Among 73,920 distinct pairs from 385 development contents, the 74 extreme pairs 
 \label{fig:jorge-residual}
 \end{figure}
 
-Table~\ref{tab:jorge-f06} reports validation at the end of 50 epochs. The three YOLO11m runs used the same initialisation and seed 42, with different validation sets. Ultralytics 8.3.203 measures native Precision and Recall at the maximum of the smoothed mean F1 curve~\cite{ultralyticsmetrics}. Historical validation lacks Vehicles and SDZI. Peak and \texttt{best.pt} values are secondary.
+Table~\ref{tab:jorge-f06} reports validation at the end of 50 epochs. The three YOLO11m runs used the same initialisation and seed 42, with different validation sets. Ultralytics 8.3.203 measures native Precision and Recall at the maximum of the smoothed mean F1 curve~\cite{ultralyticsmetrics}. Historical validation lacks Vehicles and SDZI. Peak validation scores and the results of the best checkpoint are reported only as supplementary information.
 
 \input{tables/jorge_f06}
 
-\subsubsection{D. Six OE4 arms on the common test set}
+\subsubsection{D. Six arms of objective 7 (OE4) on the common test set}
 The same 372 occurrences and 983 objects were used to compare three policies with and without training augmentation. Each evaluation uses epoch-50 \texttt{last.pt}. AUG\_ON reuses the three base runs. AUG\_OFF is specified to disable colour, spatial and mixing transforms. The protocol holds model, data within policy and training settings fixed. The complete split freeze, original AUG\_OFF settings and results by class still require verification.
 
 Test inference uses 640-pixel inputs, no augmentation, AP confidence floor 0.001, per-class NMS at IoU 0.7 and at most 300 detections. Test Precision $P=TP/(TP+FP)$ and Recall $R=TP/(TP+FN)$ use confidence $\geq 0.25$ and matching IoU 0.50, then average across classes. AP uses 101 points. mAP@50 uses IoU 0.50 and mAP@50--95 also averages IoUs 0.50--0.95. The historical macro includes Vehicles, Buildings, Roads, Rivers and ID 4 labelled SDZI. The shared macro retains Vehicles and Buildings after common NMS. Cleaning and panoptic taxonomies require explicit mappings.
 
 \input{tables/jorge_oe4_test}
 
-In Table~\ref{tab:jorge-oe4}, all four metrics are lower under AUG\_OFF for all three policies in both macros. With augmentation, C10 gives the highest five-class recall, 0.97 percentage points above historical, and mAP@50 0.95 points below it. The minimal historical arm uses development with protected content excluded. The internal comparison uses one detector seed, dependent source data and different development memberships. Confidence intervals are unavailable. The differences describe this comparison and do not establish causal effects or temporal generalisation.
+In Table~\ref{tab:jorge-oe4}, all four metrics are lower under AUG\_OFF for all three policies in both macros. With augmentation, C10 gives the highest five-class recall, 0.97 percentage points above historical, and mAP@50 0.95 points below it. The minimal historical arm uses development with protected content excluded. The internal comparison uses one detector seed, dependent source data and different development memberships. With a single detector seed, the uncertainty of these differences could not be estimated. The differences describe this comparison and do not establish causal effects or temporal generalisation.
 
 \subsubsection{Denoised dataset split}
-The Denoised candidate has 1,116 images and 93 groups, with zero crossings among 1,170 recorded relationships (Table~\ref{tab:split}). Primal feasibility was verified. Optimality and formal freeze remain unestablished.
+The Denoised candidate has 1,116 images and 93 groups, with zero crossings among 1,170 recorded relationships (Table~\ref{tab:split}). The resulting partition satisfies the specified constraints, although its optimality and final approval remain pending.
 
 \begin{table}[!htbp]
 \centering\small

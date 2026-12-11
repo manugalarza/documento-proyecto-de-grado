@@ -3,7 +3,7 @@
 \label{sec:panoptic_results}
 
 \subsubsection{Fine-tuning on the historical split}
-The first round used the historical split (999 training, 88 validation and 372 test frames). Both modifications improve the base, and augmentation is the one that helps machinery most (\fref{tab:pan_ft}). However, the confidence intervals overlap, and this validation has only 88 frames, temporally adjacent to training ones, with 23 machinery boxes. It is therefore read as a trend, which motivated the use of augmentation in the following experiments.
+The first round used the historical split (999 training, 88 validation and 372 test frames). Both modifications improve the base, and augmentation is the one that helps machinery most (\fref{tab:pan_ft}). However, the confidence intervals overlap, and this validation has only 88 frames, temporally adjacent to training ones, with 23 machinery boxes. These results are therefore interpreted as a preliminary trend, which motivated the use of augmentation in the following experiments.
 
 \begin{table}[H]
 \centering
@@ -22,10 +22,10 @@ Encoder at $1\times$ & 0.46 [0.35--0.60] & 0.38 & 0.39 & 0.57 \\
 \end{table}
 
 \subsubsection{Partition (H1 and H3)}
-Under the same configuration, the model obtained an mAP50 of 0.35 on the historical validation and 0.06 on the C10 base validation, with equivalent final training losses. The historical validation is temporally adjacent to training, while the C10 validation contains unseen places and has a different composition, so the difference cannot be attributed to a single factor. The lower performance under C10 is consistent with the generalisation difficulties anticipated in H1 and H3. The earlier split of this component gave 0.28 on validation and 0.16 on its own test; since each split is measured on different frames, this is the weakest comparison of the design.
+Under the same configuration, the model obtained an mAP50 of 0.35 on the historical validation and 0.06 on the C10 base validation, with equivalent final training losses. The historical validation is temporally adjacent to training, while the C10 validation contains visually distinct scenes and has a different composition, so the difference cannot be attributed to a single factor. The lower performance under C10 is consistent with the generalisation difficulties anticipated in H1 and H3. The earlier split of this component gave 0.28 on validation and 0.16 on its own test; since each split is measured on different frames, this is the weakest comparison of the design.
 
 \subsubsection{Data, HUD and noise (H2 and H4)}
-\Fref{tab:pan_data} summarises the ResNet-18 models with augmentation, trained on each data condition and evaluated on the same validations. Training on full C10 raises the mAP50 on the full-C10 validation from 0.11 to 0.17--0.19, mostly in vehicle and machinery; on the C10 base validation there is no improvement, but there the standard deviation between seeds is 0.07. With and without the HUD the mAP50 is 0.18 and 0.19, within the variation between seeds, so these experiments provide no evidence supporting H2. Denoising does not improve the result either (0.17), and machinery drops slightly. With one seed and without augmentation, the same conditions gave 0.06 on C10 base and between 0.09 and 0.14 on full C10, which is consistent with the effect of augmentation.
+\Fref{tab:pan_data} summarises the ResNet-18 models with augmentation, trained on each data condition and evaluated on the same validations. Training on full C10 raises the mAP50 on the full-C10 validation from 0.11 to 0.17--0.19, mostly in vehicle and machinery; on the C10 base validation there is no improvement, but there the standard deviation between seeds is 0.07. With and without the HUD the mAP50 is 0.18 and 0.19, within the variation between seeds, which leaves H2 unsupported. Denoising gives a similar value (0.17), with a slightly lower machinery AP50. With one seed and without augmentation, the same conditions gave 0.06 on C10 base and between 0.09 and 0.14 on full C10, which is consistent with the effect of augmentation.
 
 \begin{table}[H]
 \centering
@@ -44,13 +44,13 @@ Full C10, denoised & 0.15 $\pm$ 0.03 & 0.17 $\pm$ 0.02 & 0.11 & 0.25 & 0.14 \\
 \end{tabular}
 \end{table}
 
-\subsubsection{Starting point}
-The ResNet-50 pretrained on COCO achieves the highest mean validation mAP50 (\fref{tab:pan_coco}). The ImageNet control separates the two effects on the full-C10 validation: increasing the encoder capacity from ResNet-18 to ResNet-50 raises the mAP50 from 0.18 to 0.24, and COCO pretraining raises it further to 0.27, with the largest additional gain in vehicle. On the C10 base validation both ResNet-50 models reach 0.22. This configuration was chosen as the final model.
+\subsubsection{Pretraining and initialisation}
+The ResNet-50 pretrained on COCO achieves the highest mean validation mAP50 (\fref{tab:pan_coco}). The ImageNet control helps distinguish the two effects on the full-C10 validation: increasing the encoder capacity from ResNet-18 to ResNet-50 raises the mAP50 from 0.18 to 0.24, and the COCO initialisation of the encoder and the FPN raises it further to 0.27, with the largest additional gain in vehicle. On the C10 base validation both ResNet-50 models reach 0.22. This configuration was chosen as the final model.
 
 \begin{table}[H]
 \centering
 \footnotesize\setlength{\tabcolsep}{4pt}
-\caption{Starting point of the encoder, trained on full C10 with HUD and augmentation: mAP50 on validation (three seeds) and AP50 per class and maximum machinery recall on the full-C10 validation.}
+\caption{Initialisation of the encoder, trained on full C10 with HUD and augmentation: mAP50 on validation (three seeds) and AP50 per class and maximum machinery recall on the full-C10 validation.}
 \label{tab:pan_coco}
 \begin{tabular}{lcccccc}
 \toprule
@@ -64,7 +64,7 @@ ResNet-50 COCO & \textbf{0.27 $\pm$ 0.01} & \textbf{0.22 $\pm$ 0.06} & \textbf{0
 \end{table}
 
 \subsubsection{Test set}
-With the models already chosen, the test set was evaluated once (\fref{tab:pan_test}). The final model obtains an mAP50 of 0.25 $\pm$ 0.01 on the C10 base test, consistent with validation (0.22 to 0.27), and the order between models is kept, which suggests that selection did not strongly overfit the validation. For machinery it reaches a maximum recall of 0.55 $\pm$ 0.06 and a recall of 0.28 $\pm$ 0.08 at confidence 0.25: the target of 0.6 is not reached. On the 44 new test frames, the model trained on C10 base reaches an mAP50 of only 0.01, while training on full C10 raises it to 0.10--0.11, and the HUD and noise do not change the result. Going from ResNet-18 to ResNet-50 COCO on the same data raises the test mAP50 from 0.17 to 0.25: 0.03 from the larger network (ResNet-50 ImageNet, 0.20) and 0.05 from COCO pretraining, the latter mostly in machinery (AP50 from 0.17 to 0.32).
+With the models already chosen, the test set was evaluated once (\fref{tab:pan_test}). The final model obtains an mAP50 of 0.25 $\pm$ 0.01 on the C10 base test, consistent with validation (0.22 to 0.27), and the relative ranking of the models is preserved, which suggests that selection did not strongly overfit the validation. For machinery it reaches a maximum recall of 0.55 $\pm$ 0.06 and a recall of 0.28 $\pm$ 0.08 at confidence 0.25: the target of 0.6 is not reached. On the 44 new test frames, the model trained on C10 base reaches an mAP50 of only 0.01, while training on full C10 raises it to 0.10--0.11, and the results remain comparable across the HUD and noise versions. Going from ResNet-18 to ResNet-50 COCO on the same data raises the test mAP50 from 0.17 to 0.25: 0.03 from the larger network (ResNet-50 ImageNet, 0.20) and 0.05 from the COCO initialisation, the latter mostly in machinery (AP50 from 0.17 to 0.32).
 
 \begin{table}[H]
 \centering
@@ -85,7 +85,7 @@ ResNet-18, full C10, denoised & 0.16 $\pm$ 0.01 & 0.10 & 0.27 & 0.11 & 0.43 & 0.
 \end{tabular}
 \end{table}
 
-\paragraph{Replication with the final encoder.} The data and HUD comparisons were made with ResNet-18 due to time and computational resource constraints, so they were repeated with ResNet-50 COCO, also with three seeds (\fref{tab:pan_r50}). The results show the same pattern. The HUD and denoising do not change the result: on the C10 base test the mAP50 is 0.25, 0.23 and 0.25, within the variation between seeds, so the final model provides no consistent evidence supporting H2 either. Training on full C10 substantially improves performance on the new test frames (mAP50 from 0.02 to 0.30), while on the C10 base test the results remain comparable (0.24 and 0.25). On the C10 base validation the model trained on C10 base scores higher, but with a deviation of 0.08: that validation contains only 32 machinery boxes, and the machinery AP50 ranges from 0.07 to 0.49 depending on the seed.
+\paragraph{Replication with the final encoder.} The data and HUD comparisons were made with ResNet-18 due to time and computational resource constraints, so they were repeated with ResNet-50 COCO, also with three seeds (\fref{tab:pan_r50}). The results show the same pattern. Detection performance remains comparable across the three preprocessing conditions: on the C10 base test the mAP50 is 0.25, 0.23 and 0.25, within the variation between seeds, so the final model provides no consistent evidence supporting H2 either. Training on full C10 substantially improves performance on the new test frames (mAP50 from 0.02 to 0.30), while on the C10 base test the results remain comparable (0.24 and 0.25). On the C10 base validation the model trained on C10 base scores higher, but with a deviation of 0.08: that validation contains only 32 machinery boxes, and the machinery AP50 ranges from 0.07 to 0.49 depending on the seed.
 
 \begin{table}[H]
 \centering
@@ -108,7 +108,7 @@ Vehicle is the weakest class (AP50 0.05 with the final model). It is also the sm
 
 \subsubsection{Comparison with YOLO}
 \label{sec:pan_yolo}
-The baseline is YOLO11m~\cite{jocher2024yolo11}, trained by the team on exactly the same data as the final model: full C10 with HUD, the six corrected classes, three seeds, input size 640, 50 epochs and weights chosen on validation. Its predictions were evaluated with the same script and on the same test set (\fref{tab:pan_yolo}). YOLO11m achieves a higher box mAP50 than the panoptic model (0.45 against 0.25), with the largest differences in vehicle and building. For machinery the gap is smaller: the difference in machinery AP50 is small (0.32 against 0.38, with a standard deviation of 0.05 across seeds for both models), the recall at confidence 0.25 is comparable (0.28 against 0.27), and YOLO reaches the target in maximum recall (0.65) while the panoptic model stays at 0.55. On the 44 new test frames, both models reach an overall mAP50 of 0.30. Before this retraining, YOLO had been trained with the original labels, and each model performed better on its own labels. Performance was therefore sensitive to the annotation convention, which is why only the comparison using the same training and evaluation labels is reported.
+The baseline is YOLO11m~\cite{jocher2024yolo11}, trained by the team on exactly the same data as the final model: full C10 with HUD, the six corrected classes, three seeds, input size 640, 50 epochs and weights chosen on validation. Its predictions were evaluated with the same script and on the same test set (\fref{tab:pan_yolo}). The two models differ in input size, number of epochs and checkpoint selection (640 pixels, 50 epochs and the best validation checkpoint for YOLO11m; $576\times1024$, 150 epochs and the last epoch for the panoptic model), so the comparison is between two complete configurations and not between two architectures trained under identical conditions. YOLO11m achieves a higher box mAP50 than the panoptic model (0.45 against 0.25), with the largest differences in vehicle and building. For machinery the gap is smaller: the difference in machinery AP50 is small (0.32 against 0.38, with a standard deviation of 0.05 across seeds for both models), the recall at confidence 0.25 is comparable (0.28 against 0.27), and YOLO reaches the target in maximum recall (0.65) while the panoptic model stays at 0.55. The confidence scores of the two models are not necessarily calibrated in the same way, so the recall at a fixed threshold does not by itself show an equivalent operating performance. On the 44 new test frames, both models reach an overall mAP50 of 0.30. Before this retraining, YOLO had been trained with the original labels, and each model performed better on its own labels. Performance was therefore sensitive to the annotation convention, which is why only the comparison using the same training and evaluation labels is reported.
 
 \begin{table}[H]
 \centering
@@ -131,12 +131,12 @@ mAP50 on the 44 new frames & 0.30 & 0.30 \\
 \end{table}
 
 \subsubsection{Regions: river and road}
-The regions were evaluated against the 40 hand-drawn masks (\fref{fig:pan_manual}). As a reference for the quality of the supervision, SAM was also applied to the annotated boxes of those frames, which is exactly how the training labels were produced (\fref{tab:pan_dense}). For the river, the final model reaches an IoU of 0.49 and a PQ of 0.44 $\pm$ 0.04, about 60\% of what SAM achieves with the annotated boxes (PQ 0.72). For the road class, the model achieves low performance (PQ 0.09), but SAM also struggles with roads (PQ 0.18, IoU 0.20, nearly identical to the model's IoU). Roads are long and narrow, resulting in disproportionately large bounding boxes that make it difficult for SAM to identify the target region. The final model also improves on regions with respect to ResNet-18, which reaches a PQ of 0.37 for the river and 0.04 for the road; this comparison combines the larger encoder and the COCO pretraining. For thing classes, the final model achieves a PQ of 0.13 for vehicle, 0.28 for building and 0.15 for machinery.
+The regions were evaluated against the 40 hand-drawn masks (\fref{fig:pan_manual}). As a reference for the quality of the supervision, SAM was also applied to the annotated boxes of those frames, which is exactly how the training labels were produced (\fref{tab:pan_dense}). For the river, the final model reaches an IoU of 0.49 and a PQ of 0.44 $\pm$ 0.04, about 60\% of what SAM achieves with the annotated boxes (PQ 0.72). Performance on the road class remains limited (PQ 0.09), but SAM also struggles with roads (PQ 0.18, IoU 0.20, nearly identical to the model's IoU). Roads are long and narrow, resulting in disproportionately large bounding boxes that make it difficult for SAM to identify the target region. The final model also improves on regions compared with ResNet-18, which reaches a PQ of 0.37 for the river and 0.04 for the road; this comparison combines the larger encoder and the COCO pretraining. For thing classes, the final model achieves a PQ of 0.13 for vehicle, 0.28 for building and 0.15 for machinery.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/panoptic/mascara_manual.jpg}
-\caption{A test frame and its reference mask, traced by hand as polygons, point by point.}
+\caption{A test frame and its reference mask, annotated manually as polygons.}
 \label{fig:pan_manual}
 \end{figure}
 

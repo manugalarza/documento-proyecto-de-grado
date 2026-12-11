@@ -35,7 +35,7 @@ The intensity diagnostic uses one occurrence for each development content. Its g
 \subsubsection{Grouping the frames and selecting C10}
 The unreduced L2 spaces served as controls, where squared Euclidean distance equals $2(1-\cos)$. t-SNE~\cite{vandermaaten2008tsne} and PaCMAP~\cite{wang2021pacmap} supplied projections with their own distance scales. DBSCAN~\cite{ester1996dbscan} joins dense neighbourhoods, OPTICS~\cite{ankerst1999optics} orders samples by reachability, and HDBSCAN~\cite{mcinnes2017hdbscan} uses a density hierarchy. All three can leave points unassigned as noise. The comparison covered 36 reductions and 414 configurations (132 DBSCAN, 186 OPTICS, 96 HDBSCAN). It examined group concentration, coverage, noise and neighbour retention. ARI and AMI measured stability across seeds and parameters on all and jointly clustered points. Twelve of 41 Pareto-front configurations represented the method families. Eligibility required five valid seeds, coverage of all five classes, intact groups and at most 10\% record-count deviation per split.
 
-C10 applies Euclidean DBSCAN to a two-dimensional PaCMAP projection of L2-normalised DINOv2 embeddings. PaCMAP uses seed 0. DBSCAN uses \texttt{min\_samples=10} and radius $\varepsilon=0.5981588173634984$ (0.85 quantile). Figure~\ref{fig:jorge-c10-projection} shows the density structure of the fitted groups used for partitioning. Among eligible configurations, C10 was selected for minimising the worst cross-split fraction among the 0.1\% most similar pairs per encoder. C01 gave better class balance, and C12 had fewer nominal temporal crossings. Figure~\ref{fig:jorge-c10} shows the trade-offs at seed 0.
+C10 applies Euclidean DBSCAN to a two-dimensional PaCMAP projection of L2-normalised DINOv2 embeddings. PaCMAP uses seed 0. DBSCAN uses \texttt{min\_samples=10} and radius $\varepsilon\approx0.59816$ (0.85 quantile; the full value is kept in the versioned configuration). Figure~\ref{fig:jorge-c10-projection} shows the density structure of the fitted groups used for partitioning. Among eligible configurations, C10 was selected for minimising the worst cross-split fraction among the 0.1\% most similar pairs per encoder. C01 gave better class balance, and C12 had fewer nominal temporal crossings. Figure~\ref{fig:jorge-c10} shows the trade-offs at seed 0.
 
 \begin{figure}[!htbp]
 \centering
@@ -47,7 +47,7 @@ C10 applies Euclidean DBSCAN to a two-dimensional PaCMAP projection of L2-normal
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=.78\linewidth]{figures/jorge/compromisos_c10_c12.png}
-\caption{Clustering comparison for C10 and C12. English rendering of the archived aggregate F03.}
+\caption{Clustering comparison for C10 and C12.}
 \label{fig:jorge-c10}
 \end{figure}
 
